@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TECHDOCS · 技术教学文档库</title>
+<meta name="description" content="系统化技术教学文档：JMeter 性能测试、Docker 容器技术等，持续更新。">
+<link rel="stylesheet" href="./assets/style.css">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><text y='26' font-size='26'>⚡</text></svg>">
+</head>
+<body>
+
+<!-- 背景层 -->
+<canvas id="stars"></canvas>
+<div class="scanlines"></div>
+<div class="cursor-glow" id="cursorGlow"></div>
+
+<!-- 顶部 HUD 状态条 -->
+<div class="hud-bar">
+  <span class="hud-left"><i class="dot"></i> SYSTEM ONLINE</span>
+  <span class="hud-right" id="hudClock">--:--:--</span>
+</div>
+
+<!-- 主视觉 -->
+<header class="hero">
+  <p class="eyebrow">// KNOWLEDGE BASE · 教学文档库</p>
+  <h1 class="title" data-text="TECHDOCS">TECHDOCS</h1>
+  <p class="subtitle">系统性技术教学 · 从原理到实战 · 持续更新</p>
+
+  <div class="hero-meta">
+    <span>MODULES <b id="moduleCount">00</b></span>
+    <span>STATUS <b class="ok">DEPLOYED</b></span>
+    <span>LAST SYNC <b id="lastSync">--</b></span>
+  </div>
+
+  <div class="scroll-hint">SCROLL ↓</div>
+</header>
+
+<main>
+  <section class="section-head">
+    <h2>教学模块</h2>
+    <p>选择一个模块，开始系统学习</p>
+  </section>
+  <section class="grid" id="grid" aria-live="polite"></section>
+
+  <section class="section-head">
+    <h2>规划中</h2>
+    <p>后续将陆续上线，欢迎提 Issue 催更</p>
+  </section>
+  <section class="grid" id="planned"></section>
+</main>
+
+<footer>
+  <span>© <span id="year"></span> TECHDOCS</span>
+  <span>POWERED BY GITHUB PAGES</span>
+</footer>
+
+<script src="./assets/main.js"></script>
+</body>
+</html>
