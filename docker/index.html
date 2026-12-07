@@ -1,1 +1,1377 @@
-<!DOCTYPE html><meta charset="utf-8"><title>Docker</title><h1>Docker 教学系列 · 建设中</h1><p><a href="../">← 返回首页</a></p>
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Docker 全阶动画教程 · 从零基础到生产级工程化</title>
+<style>
+:root{
+  --bg:#05060f;
+  --panel:rgba(15,23,42,.72);
+  --border:rgba(148,163,184,.18);
+  --text:#e2e8f0;
+  --muted:#94a3b8;
+  --cyan:#22d3ee;
+  --purple:#a78bfa;
+  --pink:#f472b6;
+  --green:#4ade80;
+  --amber:#fbbf24;
+  --red:#fb7185;
+  --blue:#3b82f6;
+  --mono:"JetBrains Mono",Consolas,Monaco,"SFMono-Regular",monospace;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{
+  margin:0;background:var(--bg);color:var(--text);
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Microsoft YaHei","PingFang SC",sans-serif;
+  line-height:1.8;font-size:15.5px;overflow-x:hidden;
+}
+.bg-grid{
+  position:fixed;inset:0;z-index:-3;pointer-events:none;
+  background-image:
+    linear-gradient(rgba(34,211,238,.045) 1px,transparent 1px),
+    linear-gradient(90deg,rgba(34,211,238,.045) 1px,transparent 1px);
+  background-size:44px 44px;
+  mask-image:radial-gradient(ellipse 80% 60% at 50% 0%,#000 30%,transparent 90%);
+}
+.bg-glow{position:fixed;inset:0;z-index:-2;pointer-events:none;overflow:hidden}
+.bg-glow::before,.bg-glow::after{content:"";position:absolute;border-radius:50%;filter:blur(120px);opacity:.35}
+.bg-glow::before{width:620px;height:620px;background:#22d3ee;top:-260px;left:-160px;animation:drift1 18s ease-in-out infinite}
+.bg-glow::after{width:560px;height:560px;background:#a78bfa;top:30%;right:-200px;animation:drift2 22s ease-in-out infinite}
+@keyframes drift1{50%{transform:translate(120px,80px) scale(1.15)}}
+@keyframes drift2{50%{transform:translate(-100px,120px) scale(1.1)}}
+.progress{position:fixed;top:0;left:0;height:3px;z-index:200;width:0;
+  background:linear-gradient(90deg,var(--cyan),var(--purple),var(--pink));
+  box-shadow:0 0 14px rgba(34,211,238,.7);transition:width .1s linear}
+.topnav{position:sticky;top:0;z-index:150;backdrop-filter:blur(18px);
+  background:rgba(5,6,15,.78);border-bottom:1px solid var(--border)}
+.topnav-inner{max-width:1180px;margin:0 auto;padding:12px 24px;display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.brand{font-weight:900;font-size:16px;letter-spacing:-.01em;
+  background:linear-gradient(90deg,var(--cyan),var(--purple),var(--pink));
+  -webkit-background-clip:text;background-clip:text;color:transparent;white-space:nowrap}
+.nav-links{display:flex;gap:4px;flex-wrap:wrap}
+.nav-links a{color:var(--muted);font-size:13px;padding:5px 11px;border-radius:8px;text-decoration:none;transition:.25s;white-space:nowrap}
+.nav-links a:hover{color:#fff;background:rgba(34,211,238,.1)}
+.hero{max-width:1180px;margin:0 auto;padding:70px 24px 46px;text-align:center;position:relative}
+.hero .badge{display:inline-block;font-size:12px;letter-spacing:.14em;text-transform:uppercase;
+  color:var(--cyan);border:1px solid rgba(34,211,238,.35);padding:5px 15px;border-radius:999px;
+  background:rgba(34,211,238,.06);margin-bottom:22px;box-shadow:0 0 24px rgba(34,211,238,.15)}
+.hero h1{font-size:clamp(32px,5.4vw,62px);line-height:1.08;margin:0 0 20px;font-weight:900;letter-spacing:-.03em;
+  background:linear-gradient(100deg,#fff 10%,var(--cyan) 35%,var(--purple) 62%,var(--pink) 90%);
+  background-size:220% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;
+  animation:shine 7s linear infinite}
+@keyframes shine{to{background-position:220% 0}}
+.hero p{max-width:720px;margin:0 auto;color:var(--muted);font-size:16.5px}
+.hero .stats{display:flex;justify-content:center;gap:34px;margin-top:34px;flex-wrap:wrap}
+.stat{text-align:center}
+.stat b{display:block;font-size:28px;font-family:var(--mono);font-weight:800;
+  background:linear-gradient(90deg,var(--cyan),var(--purple));-webkit-background-clip:text;background-clip:text;color:transparent}
+.stat span{font-size:12px;color:var(--muted)}
+.wrap{max-width:1180px;margin:0 auto;padding:0 24px 120px}
+.chapter{margin-bottom:70px}
+.chapter-head{display:flex;align-items:center;gap:14px;margin-bottom:10px}
+.chapter-tag{font-size:11px;font-weight:800;letter-spacing:.16em;text-transform:uppercase;
+  padding:4px 12px;border-radius:6px;font-family:var(--mono)}
+.chapter[data-level="basic"] .chapter-tag{background:rgba(74,222,128,.12);color:var(--green);border:1px solid rgba(74,222,128,.3)}
+.chapter[data-level="low"] .chapter-tag{background:rgba(34,211,238,.12);color:var(--cyan);border:1px solid rgba(34,211,238,.3)}
+.chapter[data-level="mid"] .chapter-tag{background:rgba(167,139,250,.12);color:var(--purple);border:1px solid rgba(167,139,250,.3)}
+.chapter[data-level="high"] .chapter-tag{background:rgba(244,114,182,.12);color:var(--pink);border:1px solid rgba(244,114,182,.3)}
+.chapter h2{font-size:28px;margin:0;font-weight:900;letter-spacing:-.02em;color:#fff}
+.chapter-sub{color:var(--muted);font-size:14px;margin:4px 0 28px 2px}
+.lesson{background:var(--panel);border:1px solid var(--border);border-radius:16px;
+  padding:26px 28px;margin-bottom:26px;backdrop-filter:blur(12px);
+  transition:border-color .3s,box-shadow .3s}
+.lesson:hover{border-color:rgba(34,211,238,.25);box-shadow:0 8px 40px rgba(34,211,238,.06)}
+.lesson h3{font-size:21px;margin:0 0 6px;color:#fff;font-weight:800;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.lesson h3 .no{font-family:var(--mono);font-size:13px;font-weight:700;
+  background:linear-gradient(135deg,var(--cyan),var(--purple));color:#020617;
+  padding:2px 9px;border-radius:6px}
+.lesson .lead{color:var(--muted);font-size:14px;margin:0 0 18px}
+.lesson p{margin:10px 0}
+.lesson ul,.lesson ol{padding-left:22px;margin:10px 0}
+.lesson li{margin:6px 0}
+.lesson code{font-family:var(--mono);background:rgba(34,211,238,.1);color:#7dd3fc;
+  padding:2px 6px;border-radius:4px;font-size:.9em}
+.lesson pre{background:#020617;border:1px solid var(--border);border-radius:10px;
+  padding:14px 18px;overflow-x:auto;font-family:var(--mono);font-size:13px;line-height:1.65;color:#cbd5e1}
+.lesson pre code{background:none;color:inherit;padding:0}
+.lesson table{width:100%;border-collapse:collapse;margin:14px 0;font-size:13.5px}
+.lesson th,.lesson td{border:1px solid var(--border);padding:9px 12px;text-align:left;vertical-align:top}
+.lesson th{background:rgba(30,41,59,.7);color:#f1f5f9;font-weight:700}
+.lesson tr:nth-child(even) td{background:rgba(30,41,59,.3)}
+.callout{border-radius:10px;padding:13px 16px;margin:16px 0;font-size:14px;border:1px solid}
+.callout b{display:block;margin-bottom:3px}
+.callout.tip{background:rgba(74,222,128,.06);border-color:rgba(74,222,128,.25)}
+.callout.tip b{color:var(--green)}
+.callout.warn{background:rgba(251,191,36,.06);border-color:rgba(251,191,36,.25)}
+.callout.warn b{color:var(--amber)}
+.callout.danger{background:rgba(251,113,133,.06);border-color:rgba(251,113,133,.25)}
+.callout.danger b{color:var(--red)}
+.scene{margin:20px 0;border-radius:14px;overflow:hidden;position:relative;
+  border:1px solid rgba(34,211,238,.22);
+  background:linear-gradient(180deg,rgba(8,15,30,.95),rgba(5,8,18,.98));
+  box-shadow:0 0 0 1px rgba(34,211,238,.05),0 10px 50px rgba(34,211,238,.08)}
+.scene-top{display:flex;align-items:center;gap:8px;padding:10px 16px;
+  background:rgba(15,23,42,.9);border-bottom:1px solid var(--border);font-size:12px}
+.scene-top .dot{width:10px;height:10px;border-radius:50%}
+.dot.r{background:#ef4444}.dot.y{background:#eab308}.dot.g{background:#22c55e}
+.scene-top .st{font-family:var(--mono);font-size:11.5px;color:var(--cyan);margin-left:8px}
+.scene-top .lv{margin-left:auto;font-size:10px;letter-spacing:.1em;text-transform:uppercase;
+  padding:2px 8px;border-radius:5px;font-weight:700}
+.lv.b{background:rgba(74,222,128,.12);color:var(--green)}
+.lv.l{background:rgba(34,211,238,.12);color:var(--cyan)}
+.lv.m{background:rgba(167,139,250,.12);color:var(--purple)}
+.lv.h{background:rgba(244,114,182,.12);color:var(--pink)}
+.stage{position:relative;padding:22px 24px 80px;min-height:280px;overflow:hidden}
+.stage::before{content:"";position:absolute;inset:0;pointer-events:none;
+  background:radial-gradient(circle at 50% 0%,rgba(34,211,238,.06),transparent 60%)}
+.subtitle{position:absolute;left:24px;right:24px;bottom:16px;font-size:13px;color:#bae6fd;
+  background:rgba(8,15,30,.92);border:1px solid rgba(34,211,238,.25);border-radius:8px;
+  padding:8px 14px;min-height:36px;display:flex;align-items:center;gap:8px;
+  box-shadow:0 0 20px rgba(34,211,238,.1);z-index:10}
+.subtitle::before{content:"▶";color:var(--cyan);font-size:10px}
+.scene-foot{display:flex;align-items:center;gap:12px;padding:10px 16px;
+  background:rgba(15,23,42,.6);border-top:1px solid var(--border)}
+.replay{background:linear-gradient(135deg,rgba(34,211,238,.18),rgba(167,139,250,.18));
+  border:1px solid rgba(34,211,238,.4);color:var(--cyan);
+  padding:6px 16px;border-radius:8px;font-size:12.5px;font-weight:700;cursor:pointer;
+  transition:.25s;font-family:inherit}
+.replay:hover{background:rgba(34,211,238,.28);box-shadow:0 0 20px rgba(34,211,238,.3);transform:translateY(-1px)}
+.hint{font-size:11.5px;color:#64748b}
+.cursor{position:absolute;left:0;top:0;width:22px;height:22px;z-index:50;pointer-events:none;
+  transform:translate(-100px,-100px);transition:transform .7s cubic-bezier(.4,0,.2,1);
+  filter:drop-shadow(0 0 6px rgba(34,211,238,.9))}
+.cursor svg{display:block}
+.cursor.click{animation:curClick .22s ease-out}
+@keyframes curClick{0%{transform:var(--tf) scale(1)}50%{transform:var(--tf) scale(.7)}100%{transform:var(--tf) scale(1)}}
+.dm{border:1px solid rgba(94,124,180,.3);border-radius:10px;overflow:hidden;
+  background:#0b1120;font-family:var(--mono);font-size:12px;box-shadow:0 8px 40px rgba(0,0,0,.5)}
+.dm-bar{background:linear-gradient(180deg,#1a2744,#111a30);padding:7px 12px;
+  display:flex;align-items:center;gap:10px;border-bottom:1px solid rgba(94,124,180,.25);
+  font-size:11px;color:#93a4c8}
+.dm-bar .title{color:#cbd5e1;font-weight:600}
+.dm-body{display:flex;min-height:200px}
+.dm-tree{width:200px;flex:none;background:#070c18;border-right:1px solid rgba(94,124,180,.2);
+  padding:10px 8px;font-size:11.5px;line-height:2.1}
+.dm-tree .tn{padding:3px 8px;border-radius:5px;color:#8899bb;white-space:nowrap;overflow:hidden;transition:.25s;position:relative}
+.dm-tree .tn.hl{background:rgba(34,211,238,.15);color:#e2e8f0;box-shadow:inset 0 0 0 1px rgba(34,211,238,.4)}
+.dm-tree .tn.pop{animation:nodeIn .4s cubic-bezier(.34,1.56,.64,1) both}
+.dm-tree .tn.sub{padding-left:24px}
+.dm-tree .tn .ic{margin-right:5px;font-size:10px}
+@keyframes nodeIn{0%{opacity:0;transform:translateX(-14px) scale(.92)}100%{opacity:1;transform:none}}
+.dm-panel{flex:1;padding:14px 18px;background:#0b1120;min-width:0}
+.dm-ptitle{font-size:13px;font-weight:700;color:#e2e8f0;padding-bottom:8px;margin-bottom:12px;border-bottom:1px solid rgba(94,124,180,.25)}
+.dm-frow{display:flex;align-items:center;gap:8px;margin:8px 0;font-size:11.5px}
+.dm-frow label{width:88px;flex:none;color:#8899bb;text-align:right}
+.dm-frow .inp{flex:1;background:#050a14;border:1px solid rgba(94,124,180,.35);border-radius:5px;
+  padding:5px 9px;min-height:26px;color:#e2e8f0;font-family:var(--mono);font-size:11.5px;
+  transition:.3s;white-space:nowrap;overflow:hidden}
+.dm-frow .inp.hl{border-color:var(--cyan);box-shadow:0 0 0 2px rgba(34,211,238,.25),0 0 14px rgba(34,211,238,.2)}
+.dm-frow .inp .val{display:inline-block;border-right:1px solid transparent}
+.dm-frow .inp.typing .val{border-right-color:var(--cyan);animation:blink .8s step-end infinite}
+@keyframes blink{50%{border-right-color:transparent}}
+.packet{position:absolute;width:11px;height:11px;border-radius:50%;z-index:40;
+  transition:all .85s cubic-bezier(.4,0,.2,1)}
+.nodes{display:flex;align-items:center;justify-content:center;gap:0;flex-wrap:wrap;padding:10px 0}
+.node{padding:9px 16px;border-radius:9px;font-size:12px;font-weight:600;
+  border:1px solid rgba(94,124,180,.4);background:rgba(15,23,42,.9);color:#cbd5e1;
+  transition:.35s;text-align:center;line-height:1.3}
+.node small{display:block;font-size:9.5px;font-weight:400;color:#64748b}
+.node.active{border-color:var(--cyan);color:#fff;box-shadow:0 0 24px rgba(34,211,238,.4);transform:scale(1.05)}
+.node.done{border-color:rgba(74,222,128,.6);color:var(--green)}
+.node.fail{border-color:rgba(251,113,133,.6);color:var(--red)}
+.arrow{color:#475569;padding:0 7px;font-size:14px}
+.rtable{width:100%;border-collapse:collapse;font-family:var(--mono);font-size:11px;margin-top:8px}
+.rtable th{background:#16213e;font-size:10px;color:#93a4c8;padding:5px 8px;text-align:left;border:1px solid rgba(94,124,180,.25)}
+.rtable td{padding:5px 8px;border:1px solid rgba(94,124,180,.2);color:#cbd5e1}
+.rtable tr{opacity:0;animation:rowIn .4s ease-out forwards}
+@keyframes rowIn{to{opacity:1}}
+.rtable tr.fail td{color:var(--red)}
+.rtable tr.flash td{animation:flashRow 1s ease-out}
+@keyframes flashRow{0%{background:rgba(34,211,238,.25)}100%{background:transparent}}
+.metrics{display:flex;gap:12px;flex-wrap:wrap;margin:10px 0}
+.metric{flex:1;min-width:104px;background:rgba(15,23,42,.9);border:1px solid var(--border);
+  border-radius:10px;padding:12px;text-align:center;transition:.3s}
+.metric .num{font-family:var(--mono);font-size:21px;font-weight:800;color:#fff}
+.metric .lb{font-size:10.5px;color:var(--muted);margin-top:2px}
+.metric.ok{border-color:rgba(74,222,128,.4)}
+.metric.ok .num{color:var(--green)}
+.metric.bad{border-color:rgba(251,113,133,.5)}
+.metric.bad .num{color:var(--red);animation:shake .5s}
+@keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+.term{background:#020617;border:1px solid rgba(94,124,180,.3);border-radius:10px;
+  padding:16px 18px;font-family:var(--mono);font-size:12px;line-height:1.9;color:#94a3b8;min-height:170px;position:relative}
+.term .pr{color:var(--green)}
+.term .cmd{color:#e2e8f0}
+.term .ok{color:var(--green)}
+.term .warn{color:var(--amber)}
+.term .dim{color:#64748b}
+.reveal{opacity:0;transform:translateY(24px);transition:opacity .7s,transform .7s}
+.reveal.vis{opacity:1;transform:none}
+footer{border-top:1px solid var(--border);padding:30px 24px 60px;text-align:center;
+  color:#475569;font-size:12.5px;max-width:1180px;margin:0 auto}
+@media(max-width:820px){
+  .wrap{padding:0 14px 80px}
+  .hero{padding:44px 16px 30px}
+  .lesson{padding:20px 16px}
+  .stage{padding:16px 12px 24px}
+  .dm-body{flex-direction:column}
+  .dm-tree{width:100%;border-right:none;border-bottom:1px solid rgba(94,124,180,.2);display:flex;flex-wrap:wrap;gap:2px 8px;line-height:1.9}
+  .subtitle{position:static;margin-top:14px;left:auto;right:auto;bottom:auto}
+  .topnav-inner{padding:10px 14px}
+}
+@media(prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;transition-duration:.01ms!important}}
+</style>
+</head>
+<body>
+
+<div class="bg-grid"></div>
+<div class="bg-glow"></div>
+<div class="progress" id="progress"></div>
+
+<nav class="topnav">
+  <div class="topnav-inner">
+    <span class="brand">🐳 Docker 全阶动画教程</span>
+    <div class="nav-links">
+      <a href="#ch-basic">基础篇</a>
+      <a href="#ch-low">低阶篇</a>
+      <a href="#ch-mid">中阶篇</a>
+      <a href="#ch-high">高阶篇</a>
+      <a href="#ch-prod">生产篇</a>
+    </div>
+  </div>
+</nav>
+
+<header class="hero">
+  <div class="badge">Animation · Zero to Production</div>
+  <h1>Docker 全阶动画教程</h1>
+  <p>从第一条 docker run 到 Swarm 集群滚动更新、镜像安全扫描、BuildKit 缓存优化。每一个操作都像动画片一样演给你看，零基础也能一步步跟上，最终具备把容器送进生产环境的能力。</p>
+  <div class="stats">
+    <div class="stat"><b>20</b><span>核心场景动画</span></div>
+    <div class="stat"><b>5</b><span>能力阶梯</span></div>
+    <div class="stat"><b>100%</b><span>实时交互演示</span></div>
+  </div>
+</header>
+
+<div class="wrap">
+
+<!-- ================= 基础篇 ================= -->
+<section class="chapter" id="ch-basic" data-level="basic">
+  <div class="chapter-head reveal"><span class="chapter-tag">LEVEL 01</span><h2>基础篇 · 先跑起来</h2></div>
+  <p class="chapter-sub reveal">目标：理解镜像与容器的关系，跑起第一个容器，学会看状态和进容器。这是后面所有内容的地基。</p>
+
+  <!-- 01 -->
+  <article class="lesson reveal">
+    <h3><span class="no">01</span>镜像与容器：一句话说清</h3>
+    <p class="lead">很多人会把镜像和容器弄混。一句话：<strong>镜像是只读的“模板”，容器是镜像运行起来的“实例”</strong>。</p>
+    <table>
+      <thead><tr><th>概念</th><th>类比</th><th>说明</th></tr></thead>
+      <tbody>
+        <tr><td><strong>镜像 (Image)</strong></td><td>类（Class）</td><td>只读模板，包含应用及运行环境，由多层文件系统叠加而成</td></tr>
+        <tr><td><strong>容器 (Container)</strong></td><td>对象（Object）</td><td>镜像的运行实例，在镜像层之上增加一个可写层，拥有独立的文件系统、网络和进程空间</td></tr>
+        <tr><td><strong>仓库 (Registry)</strong></td><td>代码仓库</td><td>存储和分发镜像的地方，如 Docker Hub、Harbor、云厂商镜像仓库</td></tr>
+      </tbody>
+    </table>
+    <div class="callout tip"><b>容器不是虚拟机</b>容器共享宿主机内核，利用 Linux 的命名空间（Namespace）做隔离、控制组（Cgroup）做资源限制，所以启动在毫秒级，开销远小于虚拟机。</div>
+    <div class="scene" id="sc1">
+      <div class="scene-top"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span class="st">scene_01.image_vs_container</span><span class="lv b">基础</span></div>
+      <div class="stage">
+        <div class="nodes" style="margin-bottom:20px">
+          <div class="node" id="s1-img">镜像 Image<small>只读模板 · 类似“类”</small></div>
+          <span class="arrow" id="s1-arrow">→</span>
+          <div class="node" id="s1-c1">容器 A<small>实例 1 · 可写层</small></div>
+          <div class="node" id="s1-c2" style="margin-left:12px">容器 B<small>实例 2 · 互相隔离</small></div>
+        </div>
+        <div class="term" id="s1-term">
+          <span class="pr">$</span> <span class="cmd" id="s1-cmd"></span><span id="s1-caret" style="color:var(--cyan)">▌</span>
+          <div id="s1-out" style="margin-top:10px"></div>
+        </div>
+        <div class="cursor" id="s1-cursor"><svg width="22" height="22" viewBox="0 0 24 24"><path d="M4 2 L4 19 L9.5 13.5 L12.5 20 L15.5 18.5 L12.5 12 L19.5 12 Z" fill="#fff" stroke="#0f172a" stroke-width="1.2"/></svg></div>
+        <div class="subtitle" id="s1-sub">准备开始…</div>
+      </div>
+      <div class="scene-foot"><button class="replay" data-sc="sc1">▶ 重播演示</button><span class="hint">进入视口自动播放</span></div>
+    </div>
+  </article>
+
+  <!-- 02 -->
+  <article class="lesson reveal">
+    <h3><span class="no">02</span>第一个容器：docker run</h3>
+    <p class="lead">用一条命令跑起一个 Nginx 容器，然后从浏览器访问它。</p>
+    <pre><code>docker run -d --name myweb -p 8080:80 nginx</code></pre>
+    <table>
+      <thead><tr><th>参数</th><th>含义</th></tr></thead>
+      <tbody>
+        <tr><td><code>-d</code></td><td>后台运行（detach）</td></tr>
+        <tr><td><code>--name</code></td><td>给容器起个名字，方便后续操作</td></tr>
+        <tr><td><code>-p 8080:80</code></td><td>宿主机 8080 端口映射到容器 80 端口</td></tr>
+        <tr><td><code>nginx</code></td><td>使用的镜像名，不写标签默认 latest</td></tr>
+      </tbody>
+    </table>
+    <div class="callout warn"><b>端口映射：宿主在前，容器在后</b><code>-p 8080:80</code> 的意思是“访问宿主机的 8080，转发到容器的 80”。写反了就会连不上。</div>
+    <div class="scene" id="sc2">
+      <div class="scene-top"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span class="st">scene_02.docker_run</span><span class="lv b">基础</span></div>
+      <div class="stage">
+        <div class="term" id="s2-term">
+          <span class="pr">$</span> <span class="cmd" id="s2-cmd"></span><span id="s2-caret" style="color:var(--cyan)">▌</span>
+          <div id="s2-out" style="margin-top:10px"></div>
+        </div>
+        <div class="cursor" id="s2-cursor"><svg width="22" height="22" viewBox="0 0 24 24"><path d="M4 2 L4 19 L9.5 13.5 L12.5 20 L15.5 18.5 L12.5 12 L19.5 12 Z" fill="#fff" stroke="#0f172a" stroke-width="1.2"/></svg></div>
+        <div class="subtitle" id="s2-sub">准备开始…</div>
+      </div>
+      <div class="scene-foot"><button class="replay" data-sc="sc2">▶ 重播演示</button><span class="hint">进入视口自动播放</span></div>
+    </div>
+  </article>
+
+  <!-- 03 -->
+  <article class="lesson reveal">
+    <h3><span class="no">03</span>看状态与进容器：ps / logs / exec</h3>
+    <p class="lead">容器跑起来之后，你需要知道它是不是还活着、日志里在说什么、以及怎么进去看一眼。</p>
+    <table>
+      <thead><tr><th>命令</th><th>作用</th><th>小白理解</th></tr></thead>
+      <tbody>
+        <tr><td><code>docker ps</code></td><td>列出运行中的容器</td><td>看“谁在跑”</td></tr>
+        <tr><td><code>docker ps -a</code></td><td>列出所有容器（含已停止）</td><td>看“谁跑过”</td></tr>
+        <tr><td><code>docker logs myweb</code></td><td>查看容器日志</td><td>看“它说了什么”</td></tr>
+        <tr><td><code>docker exec -it myweb bash</code></td><td>进入运行中的容器</td><td>相当于“走进容器内部”</td></tr>
+      </tbody>
+    </table>
+    <div class="callout tip"><b>exec 的 -it 是什么</b><code>-i</code> 保持标准输入打开，<code>-t</code> 分配一个伪终端。两个一起用，你才能像在本地终端一样在容器里交互。如果容器里没有 bash，可以换成 <code>sh</code>。</div>
+    <div class="scene" id="sc3">
+      <div class="scene-top"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span class="st">scene_03.ps_logs_exec</span><span class="lv b">基础</span></div>
+      <div class="stage">
+        <div class="term" id="s3-term">
+          <span class="pr">$</span> <span class="cmd" id="s3-cmd"></span><span id="s3-caret" style="color:var(--cyan)">▌</span>
+          <div id="s3-out" style="margin-top:10px"></div>
+        </div>
+        <div class="cursor" id="s3-cursor"><svg width="22" height="22" viewBox="0 0 24 24"><path d="M4 2 L4 19 L9.5 13.5 L12.5 20 L15.5 18.5 L12.5 12 L19.5 12 Z" fill="#fff" stroke="#0f172a" stroke-width="1.2"/></svg></div>
+        <div class="subtitle" id="s3-sub">准备开始…</div>
+      </div>
+      <div class="scene-foot"><button class="replay" data-sc="sc3">▶ 重播演示</button><span class="hint">进入视口自动播放</span></div>
+    </div>
+  </article>
+</section>
+
+<!-- ================= 低阶篇 ================= -->
+<section class="chapter" id="ch-low" data-level="low">
+  <div class="chapter-head reveal"><span class="chapter-tag">LEVEL 02</span><h2>低阶篇 · 写自己的 Dockerfile</h2></div>
+  <p class="chapter-sub reveal">目标：把应用打包成镜像，理解 Dockerfile 的核心指令，避开最常见的“能跑但不对”的写法。</p>
+
+  <!-- 04 -->
+  <article class="lesson reveal">
+    <h3><span class="no">04</span>Dockerfile 核心指令</h3>
+    <p class="lead">Dockerfile 是一个文本文件，Docker 按顺序读取其中的指令来构建镜像。必须以 <code>FROM</code> 开头。</p>
+    <table>
+      <thead><tr><th>指令</th><th>作用</th><th>类比</th></tr></thead>
+      <tbody>
+        <tr><td><code>FROM</code></td><td>指定基础镜像</td><td>“站在谁的肩膀上”</td></tr>
+        <tr><td><code>WORKDIR</code></td><td>设置后续指令的工作目录</td><td>“进入哪个房间”</td></tr>
+        <tr><td><code>COPY</code></td><td>把本地文件复制进镜像</td><td>“把东西放进去”</td></tr>
+        <tr><td><code>RUN</code></td><td>构建时执行命令（安装依赖等）</td><td>“装修时干活”</td></tr>
+        <tr><td><code>ENV</code></td><td>设置环境变量，构建和运行时都生效</td><td>“提前定好规矩”</td></tr>
+        <tr><td><code>EXPOSE</code></td><td>声明容器打算监听的端口（文档作用）</td><td>“告诉别人我开哪个门”</td></tr>
+        <tr><td><code>CMD</code></td><td>容器启动时的默认命令，可被覆盖</td><td>“住进去后默认做什么”</td></tr>
+        <tr><td><code>ENTRYPOINT</code></td><td>固定入口命令，run 的参数会传给它</td><td>“这个人设不能变”</td></tr>
+      </tbody>
+    </table>
+    <div class="callout warn"><b>CMD vs ENTRYPOINT</b><code>CMD</code> 可以被 <code>docker run</code> 后面的命令覆盖；<code>ENTRYPOINT</code> 不会，它后面的内容会被当作参数传给 <code>ENTRYPOINT</code>。想让容器“像一个命令一样运行”，用 <code>ENTRYPOINT</code>；想留一个可覆盖的默认值，用 <code>CMD</code>。</div>
+    <div class="scene" id="sc4">
+      <div class="scene-top"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span class="st">scene_04.dockerfile</span><span class="lv l">低阶</span></div>
+      <div class="stage">
+        <div class="dm">
+          <div class="dm-bar"><span class="title">Dockerfile</span></div>
+          <div class="dm-body">
+            <div class="dm-panel" style="font-family:var(--mono);font-size:12.5px;line-height:2.1">
+              <span style="color:#64748b"># 基础镜像</span><br>
+              <span style="color:#fbbf24">FROM</span> <span style="color:#86efac">node:20-alpine</span><br><br>
+              <span style="color:#64748b"># 设置工作目录</span><br>
+              <span style="color:#fbbf24">WORKDIR</span> /app<br><br>
+              <span style="color:#64748b"># 先复制依赖文件，利用缓存</span><br>
+              <span style="color:#fbbf24">COPY</span> package*.json ./<br>
+              <span style="color:#fbbf24">RUN</span> npm ci --omit=dev<br><br>
+              <span style="color:#64748b"># 再复制源码</span><br>
+              <span style="color:#fbbf24">COPY</span> . .<br><br>
+              <span style="color:#64748b"># 启动命令</span><br>
+              <span style="color:#fbbf24">CMD</span> [<span style="color:#86efac">"node"</span>, <span style="color:#86efac">"server.js"</span>]
+            </div>
+          </div>
+        </div>
+        <div class="cursor" id="s4-cursor"><svg width="22" height="22" viewBox="0 0 24 24"><path d="M4 2 L4 19 L9.5 13.5 L12.5 20 L15.5 18.5 L12.5 12 L19.5 12 Z" fill="#fff" stroke="#0f172a" stroke-width="1.2"/></svg></div>
+        <div class="subtitle" id="s4-sub">准备开始…</div>
+      </div>
+      <div class="scene-foot"><button class="replay" data-sc="sc4">▶ 重播演示</button><span class="hint">进入视口自动播放</span></div>
+    </div>
+  </article>
+
+  <!-- 05 -->
+  <article class="lesson reveal">
+    <h3><span class="no">05</span>构建镜像：docker build 与层缓存</h3>
+    <p class="lead">Dockerfile 写好后，用 <code>docker build</code> 把它变成镜像。</p>
+    <pre><code>docker build -t myapp:1.0 .</code></pre>
+    <p><code>-t</code> 给镜像打标签（名字:版本），末尾的 <code>.</code> 表示构建上下文是当前目录。Docker 是分层存储的，每一条 <code>RUN</code>、<code>COPY</code> 都会产生一个缓存层。指令顺序决定了缓存命中率：把不常变的部分放前面，常变的部分放后面。</p>
+    <div class="callout danger"><b>.dockerignore 是零风险的第一步</b>在改任何 Dockerfile 之前，先把 <code>node_modules</code>、<code>.git</code>、日志、本地配置加进 <code>.dockerignore</code>。它不改变任何行为，但能立刻缩小构建上下文、避免缓存被无关文件击穿。</div>
+    <div class="scene" id="sc5">
+      <div class="scene-top"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span class="st">scene_05.docker_build</span><span class="lv l">低阶</span></div>
+      <div class="stage">
+        <div class="term" id="s5-term">
+          <span class="pr">$</span> <span class="cmd" id="s5-cmd"></span><span id="s5-caret" style="color:var(--cyan)">▌</span>
+          <div id="s5-out" style="margin-top:10px"></div>
+        </div>
+        <div class="cursor" id="s5-cursor"><svg width="22" height="22" viewBox="0 0 24 24"><path d="M4 2 L4 19 L9.5 13.5 L12.5 20 L15.5 18.5 L12.5 12 L19.5 12 Z" fill="#fff" stroke="#0f172a" stroke-width="1.2"/></svg></div>
+        <div class="subtitle" id="s5-sub">准备开始…</div>
+      </div>
+      <div class="scene-foot"><button class="replay" data-sc="sc5">▶ 重播演示</button><span class="hint">进入视口自动播放</span></div>
+    </div>
+  </article>
+
+  <!-- 06 -->
+  <article class="lesson reveal">
+    <h3><span class="no">06</span>数据持久化：Volume vs Bind Mount</h3>
+    <p class="lead">容器删了，里面的数据也没了。要让数据活下来，必须挂载出来。</p>
+    <table>
+      <thead><tr><th>方式</th><th>谁管理</th><th>适合场景</th><th>示例</th></tr></thead>
+      <tbody>
+        <tr><td><strong>Volume（数据卷）</strong></td><td>Docker 管理</td><td>生产环境、数据库</td><td><code>-v mydata:/var/lib/mysql</code></td></tr>
+        <tr><td><strong>Bind Mount</strong></td><td>你自己管宿主机目录</td><td>开发热更新、配置文件</td><td><code>-v $(pwd)/html:/usr/share/nginx/html</code></td></tr>
+      </tbody>
+    </table>
+    <p>Volume 存储在 Docker 管理的位置，不依赖宿主机目录结构，迁移和备份更方便。Bind Mount 把宿主机的一个具体路径直接映射进容器，适合开发时改代码立即生效，但性能开销比 Volume 略大。</p>
+    <div class="callout tip"><b>选型建议</b>数据库、应用持久化数据用 <strong>Volume</strong>；开发时的源代码、静态资源、配置文件用 <strong>Bind Mount</strong>。生产环境优先 Volume。</div>
+    <div class="scene" id="sc6">
+      <div class="scene-top"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span class="st">scene_06.volumes</span><span class="lv l">低阶</span></div>
+      <div class="stage">
+        <div class="nodes" style="margin-bottom:16px">
+          <div class="node" id="s6-host">宿主机<small>Host</small></div>
+          <span class="arrow">→</span>
+          <div class="node" id="s6-vol">Volume<small>Docker 管理</small></div>
+          <span class="arrow">→</span>
+          <div class="node" id="s6-c">容器<small>/var/lib/mysql</small></div>
+        </div>
+        <div class="term" id="s6-term">
+          <span class="pr">$</span> <span class="cmd" id="s6-cmd"></span><span id="s6-caret" style="color:var(--cyan)">▌</span>
+          <div id="s6-out" style="margin-top:10px"></div>
+        </div>
+        <div class="cursor" id="s6-cursor"><svg width="22" height="22" viewBox="0 0 24 24"><path d="M4 2 L4 19 L9.5 13.5 L12.5 20 L15.5 18.5 L12.5 12 L19.5 12 Z" fill="#fff" stroke="#0f172a" stroke-width="1.2"/></svg></div>
+        <div class="subtitle" id="s6-sub">准备开始…</div>
+      </div>
+      <div class="scene-foot"><button class="replay" data-sc="sc6">▶ 重播演示</button><span class="hint">进入视口自动播放</span></div>
+    </div>
+  </article>
+</section>
+
+<!-- ================= 中阶篇 ================= -->
+<section class="chapter" id="ch-mid" data-level="mid">
+  <div class="chapter-head reveal"><span class="chapter-tag">LEVEL 03</span><h2>中阶篇 · 网络与多容器编排</h2></div>
+  <p class="chapter-sub reveal">目标：让容器互通，用 Compose 一条命令拉起整套环境，掌握 profiles、healthcheck 和多环境配置。</p>
+
+  <!-- 07 -->
+  <article class="lesson reveal">
+    <h3><span class="no">07</span>容器网络：bridge 与自定义网络</h3>
+    <p class="lead">容器之间要互相访问，网络是绕不开的。Docker 默认使用 bridge 网络，但多容器项目更推荐创建自定义 bridge 网络。</p>
+    <table>
+      <thead><tr><th>网络模式</th><th>特点</th><th>适用场景</th></tr></thead>
+      <tbody>
+        <tr><td><strong>bridge（默认）</strong></td><td>通过虚拟网桥 docker0 通信，需要端口映射对外访问，<strong>不支持容器名解析</strong></td><td>单机普通容器</td></tr>
+        <tr><td><strong>自定义 bridge</strong></td><td>同一网络内容器可用<strong>容器名</strong>互相解析，隔离性更好</td><td>同一项目的多个容器（推荐）</td></tr>
+        <tr><td><strong>host</strong></td><td>容器直接使用宿主机网络，无 NAT，性能好但隔离性差</td><td>对网络性能极度敏感的场景</td></tr>
+        <tr><td><strong>overlay</strong></td><td>跨多台 Docker 主机通信，用于 Swarm 集群</td><td>多机集群</td></tr>
+      </tbody>
+    </table>
+    <div class="callout warn"><b>默认 bridge 网络的一个大坑</b>默认 bridge 网络上的容器<strong>不能通过容器名互相访问</strong>，只能用 IP。自定义 bridge 网络自带 DNS 解析，直接 <code>ping 容器名</code> 就能通。所以多容器项目一定要先 <code>docker network create</code>。</div>
+    <div class="scene" id="sc7">
+      <div class="scene-top"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span class="st">scene_07.network</span><span class="lv m">中阶</span></div>
+      <div class="stage">
+        <div class="nodes" style="margin-bottom:16px">
+          <div class="node" id="s7-a">容器 A<small>web</small></div>
+          <span class="arrow">→</span>
+          <div class="node" id="s7-net">自定义网络<small>my-net · DNS 解析</small></div>
+          <span class="arrow">←</span>
+          <div class="node" id="s7-b">容器 B<small>db</small></div>
+        </div>
+        <div class="term" id="s7-term">
+          <span class="pr">$</span> <span class="cmd" id="s7-cmd"></span><span id="s7-caret" style="color:var(--cyan)">▌</span>
+          <div id="s7-out" style="margin-top:10px"></div>
+        </div>
+        <div class="cursor" id="s7-cursor"><svg width="22" height="22" viewBox="0 0 24 24"><path d="M4 2 L4 19 L9.5 13.5 L12.5 20 L15.5 18.5 L12.5 12 L19.5 12 Z" fill="#fff" stroke="#0f172a" stroke-width="1.2"/></svg></div>
+        <div class="subtitle" id="s7-sub">准备开始…</div>
+      </div>
+      <div class="scene-foot"><button class="replay" data-sc="sc7">▶ 重播演示</button><span class="hint">进入视口自动播放</span></div>
+    </div>
+  </article>
+
+  <!-- 08 -->
+  <article class="lesson reveal">
+    <h3><span class="no">08</span>Docker Compose 基础：一条命令起整套环境</h3>
+    <p class="lead">当你有 Web、MySQL、Redis 三个容器时，逐个 <code>docker run</code> 既繁琐又容易错。Compose 用一个 YAML 文件描述所有服务，然后 <code>docker compose up</code> 一键启动。</p>
+    <pre><code>services:
+  web:
+    build: .
+    ports:
+      - "8000:8000"
+    depends_on:
+      - db
+      - redis
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_PASSWORD: example
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+  redis:
+    image: redis:7
+volumes:
+  pgdata:</code></pre>
+    <p>Compose 会自动创建一个自定义网络，所有服务在同一个网络内，直接<strong>用服务名当主机名</strong>互相访问，比如 Web 里连数据库写 <code>db:5432</code> 就行。</p>
+    <div class="callout tip"><b>Compose v2 中 version 字段已经过时</b>如果你的 Compose 文件顶部还写着 <code>version: '3.8'</code>，可以直接删掉，Compose Spec 不再需要它。</div>
+    <div class="scene" id="sc8">
+      <div class="scene-top"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span class="st">scene_08.compose_basic</span><span class="lv m">中阶</span></div>
+      <div class="stage">
+        <div class="term" id="s8-term">
+          <span class="pr">$</span> <span class="cmd" id="s8-cmd"></span><span id="s8-caret" style="color:var(--cyan)">▌</span>
+          <div id="s8-out" style="margin-top:10px"></div>
+        </div>
+        <div class="cursor" id="s8-cursor"><svg width="22" height="22" viewBox="0 0 24 24"><path d="M4 2 L4 19 L9.5 13.5 L12.5 20 L15.5 18.5 L12.5 12 L19.5 12 Z" fill="#fff" stroke="#0f172a" stroke-width="1.2"/></svg></div>
+        <div class="subtitle" id="s8-sub">准备开始…</div>
+      </div>
+      <div class="scene-foot"><button class="replay" data-sc="sc8">▶ 重播演示</button><span class="hint">进入视口自动播放</span></div>
+    </div>
+  </article>
+
+  <!-- 09 -->
+  <article class="lesson reveal">
+    <h3><span class="no">09</span>Compose 进阶：healthcheck、depends_on 与 profiles</h3>
+    <p class="lead">基础 Compose 能跑起来，但生产级 Compose 还需要解决三个问题：依赖服务“起来了但没就绪”、不同环境只想启动部分服务、以及多环境配置切换。</p>
+
+    <h4>depends_on 不是真正的等待</h4>
+    <p><code>depends_on</code> 只保证启动顺序，不保证依赖服务已经可用。数据库容器启动了，但 Postgres 可能还在初始化，应用连过去就会失败。正确做法是用 <code>healthcheck</code> 配合 <code>condition: service_healthy</code>：</p>
+    <pre><code>services:
+  db:
+    image: postgres:15
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "postgres"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+  api:
+    depends_on:
+      db:
+        condition: service_healthy</code></pre>
+
+    <h4>profiles：按需启动可选服务</h4>
+    <p>开发时不想启动监控、调试工具，但生产可能需要。给服务打上 profile 标签，默认 <code>up</code> 不会启动它们：</p>
+    <pre><code>services:
+  debug-tools:
+    image: nicolaka/netshoot
+    profiles: ["debug"]
+
+# 默认不启动 debug-tools
+docker compose up -d
+
+# 需要时显式启用
+docker compose --profile debug up -d</code></pre>
+    <p>核心服务不要加 profile，否则会被一起“藏起来”[reference:0]。</p>
+
+    <h4>多环境：base + override</h4>
+    <p><code>compose.override.yaml</code> 会自动被加载，适合放开发环境的覆盖（如源码挂载、调试端口）。生产环境则显式指定：</p>
+    <pre><code># 开发：自动加载 override
+docker compose up
+
+# 生产：显式叠加生产文件
+docker compose -f compose.yaml -f compose.prod.yaml up -d</code></pre>
+    <div class="callout warn"><b>healthcheck 的 test 命令要在容器内可执行</b>比如 <code>curl</code> 在 Alpine 默认镜像里可能不存在，需要先装，或者用 <code>wget</code>、<code>pg_isready</code> 等目标镜像自带的工具。</div>
+    <div class="scene" id="sc9">
+      <div class="scene-top"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span class="st">scene_09.compose_advanced</span><span class="lv m">中阶</span></div>
+      <div class="stage">
+        <div class="nodes" style="margin-bottom:16px">
+          <div class="node" id="s9-db">db<small>healthcheck · pg_isready</small></div>
+          <span class="arrow">→</span>
+          <div class="node" id="s9-cond">condition<small>service_healthy</small></div>
+          <span class="arrow">→</span>
+          <div class="node" id="s9-api">api<small>依赖就绪后才启动</small></div>
+        </div>
+        <div class="term" id="s9-term">
+          <span class="pr">$</span> <span class="cmd" id="s9-cmd"></span><span id="s9-caret" style="color:var(--cyan)">▌</span>
+          <div id="s9-out" style="margin-top:10px"></div>
+        </div>
+        <div class="cursor" id="s9-cursor"><svg width="22" height="22" viewBox="0 0 24 24"><path d="M4 2 L4 19 L9.5 13.5 L12.5 20 L15.5 18.5 L12.5 12 L19.5 12 Z" fill="#fff" stroke="#0f172a" stroke-width="1.2"/></svg></div>
+        <div class="subtitle" id="s9-sub">准备开始…</div>
+      </div>
+      <div class="scene-foot"><button class="replay" data-sc="sc9">▶ 重播演示</button><span class="hint">进入视口自动播放</span></div>
+    </div>
+  </article>
+</section>
+
+<!-- ================= 高阶篇 ================= -->
+<section class="chapter" id="ch-high" data-level="high">
+  <div class="chapter-head reveal"><span class="chapter-tag">LEVEL 04</span><h2>高阶篇 · 镜像瘦身与构建优化</h2></div>
+  <p class="chapter-sub reveal">目标：把镜像从 GB 级压到百 MB 级，用多阶段构建把编译工具链留在构建阶段，用 BuildKit 缓存挂载加速重复构建。</p>
+
+  <!-- 10 -->
+  <article class="lesson reveal">
+    <h3><span class="no">10</span>多阶段构建：镜像瘦身的核武器</h3>
+    <p class="lead">普通构建会把编译器、开发依赖、缓存全部留在最终镜像里。多阶段构建把“构建”和“运行”拆成两个阶段，只把产物复制到最终镜像。</p>
+    <pre><code># 阶段一：构建
+FROM node:20 AS builder
+WORKDIR /app
+COPY package*.json ./
+RUN npm ci
+COPY . .
+RUN npm run build
+
+# 阶段二：运行
+FROM node:20-alpine
+WORKDIR /app
+COPY --from=builder /app/dist ./dist
+COPY --from=builder /app/node_modules ./node_modules
+CMD ["node", "dist/server.js"]</code></pre>
+    <p>最终镜像只包含 <code>dist</code> 和运行时依赖，编译工具链、源码、缓存全部留在 builder 阶段。一个典型的 Python 服务可以从 1.2GB 压到 180MB 级别，Node 服务甚至能到 40MB 左右[reference:1]。</p>
+    <div class="callout tip"><b>优化顺序</b>先换基础镜像（收益最大，如 alpine / slim），再拆多阶段（去掉构建工具），最后抠细节（清理缓存、合并指令）。不要反过来。</div>
+    <div class="scene" id="sc10">
+      <div class="scene-top"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span class="st">scene_10.multi_stage</span><span class="lv h">高阶</span></div>
+      <div class="stage">
+        <div class="nodes" style="margin-bottom:20px">
+          <div class="node" id="s10-builder">builder 阶段<small>node:20 · 编译</small></div>
+          <span class="arrow">→</span>
+          <div class="node" id="s10-copy">COPY --from<small>只复制产物</small></div>
+          <span class="arrow">→</span>
+          <div class="node" id="s10-final">最终镜像<small>node:20-alpine · 运行</small></div>
+        </div>
+        <div class="metrics">
+          <div class="metric bad" id="s10-old"><div class="num">1.2 GB</div><div class="lb">单阶段镜像</div></div>
+          <div class="metric ok" id="s10-new"><div class="num">160 MB</div><div class="lb">多阶段镜像</div></div>
+        </div>
+        <div class="cursor" id="s10-cursor"><svg width="22" height="22" viewBox="0 0 24 24"><path d="M4 2 L4 19 L9.5 13.5 L12.5 20 L15.5 18.5 L12.5 12 L19.5 12 Z" fill="#fff" stroke="#0f172a" stroke-width="1.2"/></svg></div>
+        <div class="subtitle" id="s10-sub">准备开始…</div>
+      </div>
+      <div class="scene-foot"><button class="replay" data-sc="sc10">▶ 重播演示</button><span class="hint">进入视口自动播放</span></div>
+    </div>
+  </article>
+
+  <!-- 11 -->
+  <article class="lesson reveal">
+    <h3><span class="no">11</span>BuildKit 缓存挂载：让重复构建快 10 倍</h3>
+    <p class="lead">没有 BuildKit 缓存挂载时，为了复用 pip / npm 缓存，很多人把依赖安装和源码复制放在同一层，结果改一行代码就重装全部依赖。BuildKit 的 <code>--mount=type=cache</code> 把依赖缓存放在构建器宿主机上，不进镜像层，也不击穿层缓存。</p>
+    <pre><code># 需要 DOCKER_BUILDKIT=1 或使用 docker buildx
+FROM python:3.12-slim AS builder
+WORKDIR /build
+COPY requirements.txt .
+RUN --mount=type=cache,target=/root/.cache/pip \
+    pip wheel --wheel-dir /wheels -r requirements.txt
+
+FROM python:3.12-slim
+WORKDIR /app
+COPY --from=builder /wheels /wheels
+RUN pip install --no-index --find-links=/wheels /wheels/*.whl
+COPY app/ ./app/
+CMD ["python", "-m", "app.main"]</code></pre>
+    <p>实测同一个项目二次构建：无缓存 96 秒，带 BuildKit registry 缓存约 11 秒。CI 环境中用 <code>--cache-to type=registry</code> 把缓存推送到镜像仓库，每台 runner 都能命中，而不是每台都冷启动[reference:2]。</p>
+    <div class="callout tip"><b>sharing=locked 避免并行构建踩踏</b>多个构建同时跑时，给缓存挂载加上 <code>sharing=locked</code>，防止缓存目录互相覆盖。</div>
+    <div class="scene" id="sc11">
+      <div class="scene-top"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span class="st">scene_11.buildkit_cache</span><span class="lv h">高阶</span></div>
+      <div class="stage">
+        <div class="term" id="s11-term">
+          <span class="pr">$</span> <span class="cmd" id="s11-cmd"></span><span id="s11-caret" style="color:var(--cyan)">▌</span>
+          <div id="s11-out" style="margin-top:10px"></div>
+        </div>
+        <div class="cursor" id="s11-cursor"><svg width="22" height="22" viewBox="0 0 24 24"><path d="M4 2 L4 19 L9.5 13.5 L12.5 20 L15.5 18.5 L12.5 12 L19.5 12 Z" fill="#fff" stroke="#0f172a" stroke-width="1.2"/></svg></div>
+        <div class="subtitle" id="s11-sub">准备开始…</div>
+      </div>
+      <div class="scene-foot"><button class="replay" data-sc="sc11">▶ 重播演示</button><span class="hint">进入视口自动播放</span></div>
+    </div>
+  </article>
+
+  <!-- 12 -->
+  <article class="lesson reveal">
+    <h3><span class="no">12</span>容器安全加固：非 root、能力裁剪、镜像扫描</h3>
+    <p class="lead">容器默认以 root 运行，即使没有宿主机 root 权限，容器内的 root 仍然拥有完全控制权。安全加固的第一步，是把权限降下来。</p>
+
+    <h4>非 root 用户</h4>
+    <p>在 Dockerfile 中创建专用用户并切换，不要在容器里用 root 跑应用[reference:3]：</p>
+    <pre><code>RUN adduser --disabled-password --gecos '' appuser
+USER appuser
+WORKDIR /app</code></pre>
+    <p>第三方镜像不能改 Dockerfile 时，运行时用 <code>--user</code> 覆盖：<code>docker run --user 1000:1000 nginx:alpine id</code>。</p>
+
+    <h4>能力裁剪与只读根文件系统</h4>
+    <p>Docker 默认只给容器 14 个 capability，已经去掉了 <code>SYS_ADMIN</code>、<code>SYS_PTRACE</code> 等高危项。可以继续做减法：</p>
+    <pre><code>docker run --cap-drop=ALL --cap-add=NET_BIND_SERVICE \
+  --read-only --security-opt no-new-privileges \
+  nginx:alpine</code></pre>
+
+    <h4>镜像漏洞扫描：Trivy</h4>
+    <p>构建完成后、推送之前，用 Trivy 扫描镜像中的已知 CVE。在 CI 中把高危漏洞作为门禁[reference:5]：</p>
+    <pre><code>trivy image --exit-code 1 --severity HIGH,CRITICAL myapp:latest</code></pre>
+    <p>这条命令在有 HIGH 或 CRITICAL 漏洞时返回非零退出码，直接阻断流水线。</p>
+
+    <table>
+      <thead><tr><th>加固项</th><th>做法</th><th>优先级</th></tr></thead>
+      <tbody>
+        <tr><td>非 root 运行</td><td>Dockerfile <code>USER</code> 或运行时 <code>--user</code></td><td>最高</td></tr>
+        <tr><td>能力裁剪</td><td><code>--cap-drop=ALL</code> 按需 <code>--cap-add</code></td><td>高</td></tr>
+        <tr><td>只读根文件系统</td><td><code>--read-only</code></td><td>高</td></tr>
+        <tr><td>禁止提权</td><td><code>--security-opt no-new-privileges</code></td><td>中</td></tr>
+        <tr><td>镜像扫描</td><td>Trivy 门禁 HIGH/CRITICAL</td><td>高</td></tr>
+        <tr><td>密钥管理</td><td>不要在 Dockerfile 里写密码，用 secrets</td><td>最高</td></tr>
+      </tbody>
+    </table>
+    <div class="callout danger"><b>不要在生产使用 --privileged</b>它会关闭 capability 裁剪、seccomp 和 LSM 等多层防护，等于把容器变成一台没有锁的虚拟机。</div>
+    <div class="scene" id="sc12">
+      <div class="scene-top"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span class="st">scene_12.security</span><span class="lv h">高阶</span></div>
+      <div class="stage">
+        <div class="nodes" style="margin-bottom:16px">
+          <div class="node" id="s12-nonroot">非 root<small>USER appuser</small></div>
+          <span class="arrow">→</span>
+          <div class="node" id="s12-cap">能力裁剪<small>--cap-drop=ALL</small></div>
+          <span class="arrow">→</span>
+          <div class="node" id="s12-scan">Trivy 扫描<small>HIGH/CRITICAL 阻断</small></div>
+        </div>
+        <div class="term" id="s12-term">
+          <span class="pr">$</span> <span class="cmd" id="s12-cmd"></span><span id="s12-caret" style="color:var(--cyan)">▌</span>
+          <div id="s12-out" style="margin-top:10px"></div>
+        </div>
+        <div class="cursor" id="s12-cursor"><svg width="22" height="22" viewBox="0 0 24 24"><path d="M4 2 L4 19 L9.5 13.5 L12.5 20 L15.5 18.5 L12.5 12 L19.5 12 Z" fill="#fff" stroke="#0f172a" stroke-width="1.2"/></svg></div>
+        <div class="subtitle" id="s12-sub">准备开始…</div>
+      </div>
+      <div class="scene-foot"><button class="replay" data-sc="sc12">▶ 重播演示</button><span class="hint">进入视口自动播放</span></div>
+    </div>
+  </article>
+</section>
+
+<!-- ================= 生产篇 ================= -->
+<section class="chapter" id="ch-prod" data-level="high">
+  <div class="chapter-head reveal"><span class="chapter-tag">LEVEL 05</span><h2>生产篇 · 编排与 CI/CD</h2></div>
+  <p class="chapter-sub reveal">目标：从单机 Compose 走到多机 Swarm 集群，掌握服务编排、滚动更新，以及完整的 CI/CD 镜像流水线。</p>
+
+  <!-- 13 -->
+  <article class="lesson reveal">
+    <h3><span class="no">13</span>Docker Swarm 集群：多机编排入门</h3>
+    <p class="lead">Compose 管的是<strong>单机上的多个容器</strong>；Swarm 管的是<strong>多台机器上的多个服务副本</strong>。当一台机器扛不住，或者需要高可用时，Swarm 是 Docker 原生的编排方案，比 Kubernetes 轻量得多。</p>
+
+    <h4>初始化与加入</h4>
+    <pre><code># Manager 节点
+docker swarm init --advertise-addr 10.0.0.1
+
+# Worker 节点（使用 init 输出的 join token）
+docker swarm join --token SWMTKN-1-xxxxx 10.0.0.1:2377
+
+# 查看集群节点
+docker node ls</code></pre>
+
+    <h4>部署 Service 与滚动更新</h4>
+    <pre><code># 创建 3 副本的 nginx 服务
+docker service create \
+  --name web \
+  --replicas 3 \
+  --publish published=80,target=80 \
+  nginx:alpine
+
+# 滚动更新镜像
+docker service update \
+  --image nginx:1.27-alpine \
+  --update-parallelism 1 \
+  --update-delay 10s \
+  web</code></pre>
+    <p>Swarm 的滚动更新是<strong>逐副本</strong>进行的：先停一个旧容器、启一个新容器，等它健康后再动下一个，全程不停机。</p>
+
+    <div class="callout warn"><b>Swarm 与 Compose 的关系</b>Swarm 可以用 <code>docker stack deploy -c compose.yaml</code> 直接部署 Compose 文件，但 Compose 中的 <code>build</code> 指令在 Swarm 中不可用——Swarm 只接受已经构建好的镜像。所以 CI 中要先把镜像推到仓库，再部署。</div>
+    <div class="scene" id="sc13">
+      <div class="scene-top"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span class="st">scene_13.swarm</span><span class="lv h">生产</span></div>
+      <div class="stage">
+        <div class="nodes" style="margin-bottom:20px">
+          <div class="node" id="s13-m1">Manager 1<small>Leader</small></div>
+          <div class="node" id="s13-m2" style="margin-left:10px">Manager 2<small>高可用</small></div>
+          <div class="node" id="s13-m3" style="margin-left:10px">Manager 3<small>高可用</small></div>
+        </div>
+        <div class="nodes">
+          <div class="node" id="s13-w1">Worker 1<small>web.1</small></div>
+          <div class="node" id="s13-w2" style="margin-left:10px">Worker 2<small>web.2</small></div>
+          <div class="node" id="s13-w3" style="margin-left:10px">Worker 3<small>web.3</small></div>
+        </div>
+        <div class="term" id="s13-term" style="margin-top:14px">
+          <span class="pr">$</span> <span class="cmd" id="s13-cmd"></span><span id="s13-caret" style="color:var(--cyan)">▌</span>
+          <div id="s13-out" style="margin-top:10px"></div>
+        </div>
+        <div class="cursor" id="s13-cursor"><svg width="22" height="22" viewBox="0 0 24 24"><path d="M4 2 L4 19 L9.5 13.5 L12.5 20 L15.5 18.5 L12.5 12 L19.5 12 Z" fill="#fff" stroke="#0f172a" stroke-width="1.2"/></svg></div>
+        <div class="subtitle" id="s13-sub">准备开始…</div>
+      </div>
+      <div class="scene-foot"><button class="replay" data-sc="sc13">▶ 重播演示</button><span class="hint">进入视口自动播放</span></div>
+    </div>
+  </article>
+
+  <!-- 14 -->
+  <article class="lesson reveal">
+    <h3><span class="no">14</span>CI/CD 镜像流水线：构建、扫描、推送、部署</h3>
+    <p class="lead">在生产环境中，Docker 不是“手动跑一下”的工具，而是一条自动化的镜像流水线。核心动作只有几条命令，但每一步都有工程化的讲究。</p>
+    <pre><code># 1. 构建（使用 Git SHA 做标签，可精确追溯）
+docker build -t myapp:$GIT_SHA .
+
+# 2. 安全扫描（高危漏洞直接阻断）
+trivy image --exit-code 1 --severity HIGH,CRITICAL myapp:$GIT_SHA
+
+# 3. 标记远程仓库
+docker tag myapp:$GIT_SHA registry.example.com/myapp:$GIT_SHA
+
+# 4. 推送
+docker push registry.example.com/myapp:$GIT_SHA
+
+# 5. 部署（拉取并滚动更新）
+docker pull registry.example.com/myapp:$GIT_SHA
+docker service update --image registry.example.com/myapp:$GIT_SHA myapp</code></pre>
+    <table>
+      <thead><tr><th>环节</th><th>命令</th><th>关键点</th></tr></thead>
+      <tbody>
+        <tr><td>构建</td><td><code>docker build -t</code></td><td>用 <code>$GIT_SHA</code> 做标签，回滚时精确</td></tr>
+        <tr><td>安全扫描</td><td><code>trivy image</code></td><td>HIGH/CRITICAL 阻断，不让带病镜像进仓库</td></tr>
+        <tr><td>标记与推送</td><td><code>docker tag / push</code></td><td>CI 中用 secret 管理 registry 凭证</td></tr>
+        <tr><td>部署</td><td><code>service update</code></td><td>Swarm 中滚动更新，Compose 中用 <code>up -d</code></td></tr>
+      </tbody>
+    </table>
+    <div class="callout tip"><b>不要只用 latest 标签</b><code>latest</code> 无法告诉你当前运行的是哪次提交。用 <code>$GIT_SHA</code> 或语义化版本号，回滚时才能精确到某一次构建。</div>
+    <div class="scene" id="sc14">
+      <div class="scene-top"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span class="st">scene_14.cicd</span><span class="lv h">生产</span></div>
+      <div class="stage">
+        <div class="term" id="s14-term">
+          <span class="pr">$</span> <span class="cmd" id="s14-cmd"></span><span id="s14-caret" style="color:var(--cyan)">▌</span>
+          <div id="s14-out" style="margin-top:10px"></div>
+        </div>
+        <div class="cursor" id="s14-cursor"><svg width="22" height="22" viewBox="0 0 24 24"><path d="M4 2 L4 19 L9.5 13.5 L12.5 20 L15.5 18.5 L12.5 12 L19.5 12 Z" fill="#fff" stroke="#0f172a" stroke-width="1.2"/></svg></div>
+        <div class="subtitle" id="s14-sub">准备开始…</div>
+      </div>
+      <div class="scene-foot"><button class="replay" data-sc="sc14">▶ 重播演示</button><span class="hint">进入视口自动播放</span></div>
+    </div>
+  </article>
+
+  <!-- 15 -->
+  <article class="lesson reveal">
+    <h3><span class="no">15</span>生产检查清单</h3>
+    <p class="lead">在把容器送进生产之前，逐项确认。</p>
+    <div class="card reveal" style="background:rgba(15,23,42,.5);border:1px solid var(--border);border-radius:12px;padding:20px 24px">
+      <ul style="list-style:none;padding-left:0;margin:0">
+        <li style="margin:10px 0">☐ 镜像使用 <strong>非 root 用户</strong>运行（Dockerfile <code>USER</code> 或运行时 <code>--user</code>）</li>
+        <li style="margin:10px 0">☐ 镜像经过 <strong>Trivy 扫描</strong>，HIGH/CRITICAL 已修复或明确豁免</li>
+        <li style="margin:10px 0">☐ 敏感信息没有写进 Dockerfile，使用 <strong>secrets</strong> 或环境变量注入</li>
+        <li style="margin:10px 0">☐ <code>.dockerignore</code> 已排除 <code>node_modules</code>、<code>.git</code>、日志等</li>
+        <li style="margin:10px 0">☐ 使用 <strong>多阶段构建</strong>，编译工具链未进入最终镜像</li>
+        <li style="margin:10px 0">☐ 数据持久化使用 <strong>Volume</strong>，不依赖容器内部文件系统</li>
+        <li style="margin:10px 0">☐ Compose / Swarm 中配置了 <strong>healthcheck</strong>，依赖服务使用 <code>service_healthy</code></li>
+        <li style="margin:10px 0">☐ 镜像标签使用 <code>$GIT_SHA</code> 或版本号，<strong>不使用 latest 部署生产</strong></li>
+        <li style="margin:10px 0">☐ CI 中包含 <strong>安全扫描门禁</strong>，带高危漏洞的镜像不能推送</li>
+        <li style="margin:10px 0">☐ Swarm 集群至少 <strong>3 个 Manager</strong> 实现管理平面高可用</li>
+      </ul>
+    </div>
+    <div class="callout tip"><b>一句话总结</b>生产级 Docker 的核心不是“会跑容器”，而是<strong>镜像可追溯、权限最小化、依赖可等待、数据不丢失、退化能阻断</strong>。</div>
+  </article>
+</section>
+
+</div>
+
+<footer>Docker 全阶动画教程 · 场景动画为内嵌 CSS/JS 实时演示 · 建议使用最新版 Chrome / Edge / Safari 阅读</footer>
+
+<script>
+(function(){
+"use strict";
+const sleep = ms => new Promise(r=>setTimeout(r,ms));
+
+function stage(sel){
+  const root = document.querySelector(sel);
+  return {
+    root,
+    cur: root.querySelector('.cursor'),
+    sub: root.querySelector('.subtitle'),
+    async say(t){ this.sub.textContent = t; },
+    async moveTo(el, ms=650){
+      if(!el) return;
+      const sr = root.getBoundingClientRect();
+      const r = el.getBoundingClientRect();
+      const x = r.left - sr.left + r.width*0.55;
+      const y = r.top - sr.top + r.height*0.55;
+      this.cur.style.transitionDuration = ms+'ms';
+      this.cur.style.transform = `translate(${x}px, ${y}px)`;
+      this.cur.style.setProperty('--tf', `translate(${x}px, ${y}px)`);
+      await sleep(ms);
+    },
+    async click(){
+      this.cur.classList.remove('click'); void this.cur.offsetWidth;
+      this.cur.classList.add('click');
+      await sleep(200);
+      this.cur.classList.remove('click');
+    },
+    async type(el, text, ms=65){
+      if(!el) return;
+      const span = el.querySelector('.val') || el;
+      el.classList.add('typing');
+      span.textContent = '';
+      for(const ch of text){
+        span.textContent += ch;
+        await sleep(ms);
+      }
+      el.classList.remove('typing');
+    },
+    async pop(el, ms=420){
+      if(!el) return;
+      el.style.opacity = '0';
+      el.classList.remove('pop'); void el.offsetWidth;
+      el.classList.add('pop');
+      el.style.opacity = '1';
+      await sleep(ms);
+    },
+    async packet(fromEl, toEl, color='#22d3ee'){
+      const sr = root.getBoundingClientRect();
+      const a = fromEl.getBoundingClientRect();
+      const b = toEl.getBoundingClientRect();
+      const p = document.createElement('div');
+      p.className = 'packet';
+      p.style.background = color;
+      p.style.boxShadow = `0 0 16px ${color}`;
+      p.style.left = (a.left - sr.left + a.width/2 - 5)+'px';
+      p.style.top  = (a.top  - sr.top  + a.height/2 - 5)+'px';
+      p.style.transition = 'none';
+      root.appendChild(p);
+      await sleep(30);
+      p.style.transition = 'all .85s cubic-bezier(.4,0,.2,1)';
+      p.style.left = (b.left - sr.left + b.width/2 - 5)+'px';
+      p.style.top  = (b.top  - sr.top  + b.height/2 - 5)+'px';
+      await sleep(880);
+      p.remove();
+    }
+  };
+}
+
+/* 01 */
+async function sc1(){
+  const s = stage('#sc1');
+  const img = document.getElementById('s1-img');
+  const c1 = document.getElementById('s1-c1');
+  const c2 = document.getElementById('s1-c2');
+  const cmd = document.getElementById('s1-cmd');
+  const out = document.getElementById('s1-out');
+  cmd.textContent=''; out.innerHTML='';
+  [img,c1,c2].forEach(n=>n.classList.remove('active','done'));
+
+  await s.say('镜像是只读模板，容器是镜像跑起来的实例。');
+  await s.moveTo(img, 600); img.classList.add('active'); await sleep(900);
+  img.classList.remove('active'); img.classList.add('done');
+
+  await s.say('一个镜像可以启动多个互相隔离的容器。');
+  await s.moveTo(c1, 500); c1.classList.add('active'); await sleep(600);
+  await s.moveTo(c2, 500); c2.classList.add('active'); await sleep(600);
+
+  await s.say('我们用 docker run 来从镜像启动容器。');
+  await s.moveTo(cmd, 500);
+  const command = 'docker run -d --name myweb -p 8080:80 nginx';
+  for(const ch of command){ cmd.textContent += ch; await sleep(42); }
+  await sleep(400);
+  out.innerHTML = '<span class="ok">✔ 容器 myweb 已启动</span>';
+  await sleep(800);
+  await s.say('容器启动后，镜像保持不变，容器的改动只发生在容器自己的可写层。');
+  [c1,c2].forEach(n=>n.classList.remove('active'));
+}
+
+/* 02 */
+async function sc2(){
+  const s = stage('#sc2');
+  const cmd = document.getElementById('s2-cmd');
+  const out = document.getElementById('s2-out');
+  cmd.textContent=''; out.innerHTML='';
+
+  await s.say('一条命令：后台运行 Nginx，把宿主机 8080 映射到容器 80。');
+  await s.moveTo(cmd, 500);
+  const command = 'docker run -d --name myweb -p 8080:80 nginx';
+  for(const ch of command){ cmd.textContent += ch; await sleep(42); }
+  await sleep(400);
+
+  out.innerHTML = '<span class="dim">Unable to find image \'nginx:latest\' locally</span><br>' +
+                  '<span class="dim">latest: Pulling from library/nginx</span><br>' +
+                  '<span class="ok">Status: Downloaded newer image for nginx:latest</span><br>' +
+                  '<span class="dim">a1b2c3d4e5f6</span>';
+  await s.say('本地没有 nginx 镜像，Docker 会自动从 Docker Hub 拉取。');
+  await sleep(1200);
+
+  out.innerHTML += '<br><br><span class="ok">✔ 容器已在后台运行</span><br>' +
+                   '<span class="dim">浏览器访问 http://localhost:8080 即可看到 Nginx 欢迎页</span>';
+  await s.say('容器在后台运行了。浏览器访问 localhost:8080 就能看到 Nginx 页面。');
+}
+
+/* 03 */
+async function sc3(){
+  const s = stage('#sc3');
+  const cmd = document.getElementById('s3-cmd');
+  const out = document.getElementById('s3-out');
+  cmd.textContent=''; out.innerHTML='';
+
+  const steps = [
+    { c:'docker ps', o:'<span class="dim">CONTAINER ID   IMAGE   STATUS          PORTS                  NAMES</span><br>a1b2c3d4e5f6   nginx   Up 2 minutes    0.0.0.0:8080->80/tcp   myweb', s:'看谁在跑。docker ps 只显示运行中的容器。' },
+    { c:'docker ps -a', o:'<span class="dim">... 包含已停止的容器</span><br>a1b2c3d4e5f6   nginx   Up 2 minutes    ...   myweb<br><span class="dim">f6e5d4c3b2a1   redis   Exited (0) 1 hour ago   ...   old-redis</span>', s:'加 -a 看所有容器，包括已经停止的。' },
+    { c:'docker logs myweb', o:'<span class="dim">/docker-entrypoint.sh: Configuration complete; ready for start up</span><br><span class="dim">172.17.0.1 - - [date] "GET / HTTP/1.1" 200 ...</span>', s:'看日志。容器里应用输出的内容都会进到这里。' },
+    { c:'docker exec -it myweb bash', o:'<span class="dim">root@a1b2c3d4e5f6:/# </span><span style="color:var(--cyan)">▌</span><br><span class="dim">（已进入容器内部）</span>', s:'进入容器。-it 让你可以像本地终端一样在里面敲命令。' }
+  ];
+
+  for(const st of steps){
+    cmd.textContent=''; out.innerHTML='';
+    await s.moveTo(cmd, 400);
+    for(const ch of st.c){ cmd.textContent += ch; await sleep(40); }
+    await sleep(400);
+    out.innerHTML = st.o;
+    await s.say(st.s);
+    await sleep(1400);
+  }
+  await s.say('日常排错的三板斧：ps 看状态，logs 看输出，exec 进去看。');
+}
+
+/* 04 */
+async function sc4(){
+  const s = stage('#sc4');
+  await s.say('Dockerfile 的第一行必须是 FROM，指定基础镜像。');
+  await sleep(1200);
+  await s.say('先 COPY package*.json 再 RUN npm ci，是为了利用层缓存：源码变了，依赖层不会重新执行。');
+  await sleep(1800);
+  await s.say('CMD 是容器启动时的默认命令，可以被 docker run 后面的命令覆盖。');
+  await sleep(1600);
+  await s.say('如果把 CMD 换成 ENTRYPOINT，docker run 后面的参数会作为参数传给它，而不是覆盖它。');
+  await sleep(1800);
+}
+
+/* 05 */
+async function sc5(){
+  const s = stage('#sc5');
+  const cmd = document.getElementById('s5-cmd');
+  const out = document.getElementById('s5-out');
+  cmd.textContent=''; out.innerHTML='';
+
+  await s.say('用 docker build 把 Dockerfile 变成镜像，-t 指定名字和标签。');
+  await s.moveTo(cmd, 500);
+  const command = 'docker build -t myapp:1.0 .';
+  for(const ch of command){ cmd.textContent += ch; await sleep(45); }
+  await sleep(400);
+
+  out.innerHTML = '<span class="dim">[+] Building 12.3s (10/10) FINISHED</span><br>' +
+                  '<span class="dim"> => [1/5] FROM node:20-alpine</span><br>' +
+                  '<span class="dim"> => [2/5] WORKDIR /app</span><br>' +
+                  '<span class="dim"> => [3/5] COPY package*.json ./</span><br>' +
+                  '<span class="dim"> => [4/5] RUN npm ci --omit=dev</span><br>' +
+                  '<span class="dim"> => [5/5] COPY . .</span><br>' +
+                  '<span class="ok"> => exporting to image</span>';
+  await s.say('Docker 按 Dockerfile 的指令逐层构建，每一步都会产生一个缓存层。');
+  await sleep(1600);
+
+  out.innerHTML += '<br><br><span class="ok">✔ 镜像 myapp:1.0 构建完成</span>';
+  await s.say('构建完成后，用 docker images 可以看到 myapp:1.0。');
+  await sleep(1000);
+}
+
+/* 06 */
+async function sc6(){
+  const s = stage('#sc6');
+  const host=document.getElementById('s6-host'), vol=document.getElementById('s6-vol'), c=document.getElementById('s6-c');
+  const cmd = document.getElementById('s6-cmd');
+  const out = document.getElementById('s6-out');
+  [host,vol,c].forEach(n=>n.classList.remove('active','done'));
+  cmd.textContent=''; out.innerHTML='';
+
+  await s.say('Volume 由 Docker 管理，不依赖宿主机的目录结构，适合生产环境。');
+  await s.moveTo(host, 500); host.classList.add('active'); await sleep(500);
+  host.classList.remove('active'); host.classList.add('done');
+
+  await s.moveTo(vol, 500); vol.classList.add('active'); await sleep(500);
+  vol.classList.remove('active'); vol.classList.add('done');
+
+  await s.moveTo(c, 500); c.classList.add('active'); await sleep(500);
+
+  await s.say('用 -v 挂载 Volume：冒号左边是卷名，右边是容器内路径。');
+  await s.moveTo(cmd, 500);
+  const command = 'docker run -d --name db -v pgdata:/var/lib/postgresql/data postgres:16';
+  for(const ch of command){ cmd.textContent += ch; await sleep(38); }
+  await sleep(400);
+  out.innerHTML = '<span class="ok">✔ Volume pgdata 已挂载到 /var/lib/postgresql/data</span><br>' +
+                  '<span class="dim">即使容器 db 被删除，pgdata 里的数据仍然保留</span>';
+  await s.say('数据写在 Volume 里，容器删了也不丢。Bind Mount 则是把宿主机的一个具体目录映射进去，更适合开发时热更新。');
+  await sleep(1800);
+}
+
+/* 07 */
+async function sc7(){
+  const s = stage('#sc7');
+  const a=document.getElementById('s7-a'), net=document.getElementById('s7-net'), b=document.getElementById('s7-b');
+  const cmd = document.getElementById('s7-cmd');
+  const out = document.getElementById('s7-out');
+  [a,net,b].forEach(n=>n.classList.remove('active','done'));
+  cmd.textContent=''; out.innerHTML='';
+
+  await s.say('先创建一个自定义 bridge 网络。');
+  await s.moveTo(cmd, 500);
+  const c1 = 'docker network create my-net';
+  for(const ch of c1){ cmd.textContent += ch; await sleep(42); }
+  await sleep(300);
+  out.innerHTML = '<span class="ok">✔ 网络 my-net 已创建</span>';
+  await s.moveTo(net, 500); net.classList.add('active'); await sleep(600);
+
+  await s.say('把容器都加入这个网络。');
+  cmd.textContent=''; out.innerHTML='';
+  const c2 = 'docker run -d --name web --network my-net nginx';
+  for(const ch of c2){ cmd.textContent += ch; await sleep(35); }
+  await sleep(300);
+  out.innerHTML = '<span class="ok">✔ 容器 web 已加入 my-net</span>';
+  await s.moveTo(a, 500); a.classList.add('active'); await sleep(500);
+
+  cmd.textContent=''; out.innerHTML='';
+  const c3 = 'docker run -d --name db --network my-net postgres:16';
+  for(const ch of c3){ cmd.textContent += ch; await sleep(35); }
+  await sleep(300);
+  out.innerHTML = '<span class="ok">✔ 容器 db 已加入 my-net</span>';
+  await s.moveTo(b, 500); b.classList.add('active'); await sleep(500);
+
+  await s.packet(a, b, '#22d3ee');
+  await s.say('同一自定义网络内，web 可以直接用容器名 db 访问数据库，不需要 IP。');
+  await sleep(1500);
+  await s.say('默认 bridge 网络不支持这种容器名解析，所以多容器项目一定要自定义网络。');
+}
+
+/* 08 */
+async function sc8(){
+  const s = stage('#sc8');
+  const cmd = document.getElementById('s8-cmd');
+  const out = document.getElementById('s8-out');
+  cmd.textContent=''; out.innerHTML='';
+
+  await s.say('Compose 用一个 docker-compose.yml 描述所有服务、网络和卷。');
+  await sleep(1200);
+
+  await s.say('一条 docker compose up -d 启动整套环境。');
+  await s.moveTo(cmd, 500);
+  const command = 'docker compose up -d';
+  for(const ch of command){ cmd.textContent += ch; await sleep(45); }
+  await sleep(400);
+
+  out.innerHTML = '<span class="dim">[+] Running 3/3</span><br>' +
+                  '<span class="ok"> ✔ Network demo_default   Created</span><br>' +
+                  '<span class="ok"> ✔ Container demo-db-1    Started</span><br>' +
+                  '<span class="ok"> ✔ Container demo-redis-1 Started</span><br>' +
+                  '<span class="ok"> ✔ Container demo-web-1   Started</span>';
+  await s.say('Compose 自动创建网络、按依赖顺序启动容器，并把日志聚合在一起。');
+  await sleep(1600);
+
+  out.innerHTML += '<br><br><span class="dim">web 里连数据库写 db:5432 即可，Compose 自动做了 DNS 解析</span>';
+  await s.say('服务之间用服务名互相访问，web 连数据库直接写 db:5432。');
+}
+
+/* 09 */
+async function sc9(){
+  const s = stage('#sc9');
+  const db=document.getElementById('s9-db'), cond=document.getElementById('s9-cond'), api=document.getElementById('s9-api');
+  const cmd = document.getElementById('s9-cmd');
+  const out = document.getElementById('s9-out');
+  [db,cond,api].forEach(n=>n.classList.remove('active','done'));
+  cmd.textContent=''; out.innerHTML='';
+
+  await s.say('db 容器启动了，但数据库还在初始化。depends_on 只保证启动顺序，不保证就绪。');
+  await s.moveTo(db, 500); db.classList.add('active'); await sleep(800);
+  db.classList.remove('active'); db.classList.add('done');
+
+  await s.say('healthcheck 让 Docker 真正检查 db 是否可用。');
+  await s.moveTo(cond, 500); cond.classList.add('active'); await sleep(700);
+  cond.classList.remove('active'); cond.classList.add('done');
+
+  await s.say('api 使用 condition: service_healthy，等 db 健康后才启动。');
+  await s.moveTo(api, 500); api.classList.add('active'); await sleep(700);
+  api.classList.remove('active'); api.classList.add('done');
+
+  await s.moveTo(cmd, 400);
+  const command = 'docker compose --profile debug up -d';
+  for(const ch of command){ cmd.textContent += ch; await sleep(38); }
+  await sleep(300);
+  out.innerHTML = '<span class="ok">✔ 核心服务已启动</span><br><span class="dim">debug profile 中的可选服务按需启用，不影响生产</span>';
+  await s.say('profiles 让可选服务默认不启动，需要时才显式启用。多环境用 compose.override.yaml 自动叠加。');
+}
+
+/* 10 */
+async function sc10(){
+  const s = stage('#sc10');
+  const builder=document.getElementById('s10-builder'), copy=document.getElementById('s10-copy'), final=document.getElementById('s10-final');
+  [builder,copy,final].forEach(n=>n.classList.remove('active','done'));
+
+  await s.say('阶段一：完整 Node 镜像，安装所有依赖、编译、打包。');
+  await s.moveTo(builder, 500); builder.classList.add('active'); await sleep(800);
+  builder.classList.remove('active'); builder.classList.add('done');
+
+  await s.say('阶段二：只从 builder 复制产物。编译工具链、源码、缓存全部留在第一阶段。');
+  await s.moveTo(copy, 500); copy.classList.add('active'); await sleep(700);
+  copy.classList.remove('active'); copy.classList.add('done');
+
+  await s.moveTo(final, 500); final.classList.add('active'); await sleep(700);
+
+  await s.say('最终镜像从 1.2GB 降到 160MB 左右，拉取和启动都更快，攻击面也更小。');
+  const oldM = document.getElementById('s10-old');
+  const newM = document.getElementById('s10-new');
+  oldM.classList.add('bad'); newM.classList.add('ok');
+  await sleep(1600);
+  final.classList.remove('active'); final.classList.add('done');
+}
+
+/* 11 */
+async function sc11(){
+  const s = stage('#sc11');
+  const cmd = document.getElementById('s11-cmd');
+  const out = document.getElementById('s11-out');
+  cmd.textContent=''; out.innerHTML='';
+
+  await s.say('传统写法把 pip install 和源码复制放同一层，改一行代码就重装全部依赖。');
+  await sleep(1400);
+
+  await s.say('BuildKit 的 cache mount 把依赖缓存放在构建器上，不进镜像层。');
+  await s.moveTo(cmd, 500);
+  const command = 'DOCKER_BUILDKIT=1 docker build -t myapp:2.0 .';
+  for(const ch of command){ cmd.textContent += ch; await sleep(38); }
+  await sleep(400);
+
+  out.innerHTML = '<span class="dim">[+] Building 11.2s (12/12) FINISHED</span><br>' +
+                  '<span class="dim"> => CACHED [builder 3/5] COPY requirements.txt .</span><br>' +
+                  '<span class="dim"> => CACHED [builder 4/5] RUN --mount=type=cache,target=/root/.cache/pip ...</span><br>' +
+                  '<span class="ok"> => exporting to image</span>';
+  await s.say('第二次构建命中缓存，依赖安装层直接 CACHED，构建时间从 96 秒降到 11 秒级别。');
+  await sleep(1600);
+
+  out.innerHTML += '<br><br><span class="ok">✔ 构建完成，镜像层未包含 pip 缓存</span>';
+  await s.say('CI 中用 --cache-to type=registry 把缓存推到仓库，每台 runner 都能复用。');
+}
+
+/* 12 */
+async function sc12(){
+  const s = stage('#sc12');
+  const nonroot=document.getElementById('s12-nonroot'), cap=document.getElementById('s12-cap'), scan=document.getElementById('s12-scan');
+  const cmd = document.getElementById('s12-cmd');
+  const out = document.getElementById('s12-out');
+  [nonroot,cap,scan].forEach(n=>n.classList.remove('active','done'));
+  cmd.textContent=''; out.innerHTML='';
+
+  await s.say('第一步：Dockerfile 中创建非 root 用户，用 USER 切换。');
+  await s.moveTo(nonroot, 500); nonroot.classList.add('active'); await sleep(700);
+  nonroot.classList.remove('active'); nonroot.classList.add('done');
+
+  await s.say('第二步：运行时裁剪能力，去掉不必要的系统调用权限。');
+  await s.moveTo(cap, 500); cap.classList.add('active'); await sleep(700);
+  cap.classList.remove('active'); cap.classList.add('done');
+
+  await s.say('第三步：用 Trivy 扫描镜像漏洞，高危直接阻断。');
+  await s.moveTo(scan, 500); scan.classList.add('active'); await sleep(700);
+  scan.classList.remove('active'); scan.classList.add('done');
+
+  await s.moveTo(cmd, 400);
+  const command = 'trivy image --exit-code 1 --severity HIGH,CRITICAL myapp:latest';
+  for(const ch of command){ cmd.textContent += ch; await sleep(35); }
+  await sleep(400);
+  out.innerHTML = '<span class="ok">✔ 扫描完成，无 HIGH/CRITICAL 漏洞</span><br>' +
+                  '<span class="dim">如果有高危漏洞，--exit-code 1 会返回非零退出码，CI 自动失败</span>';
+  await s.say('非 root、能力裁剪、镜像扫描，三道防线缺一不可。');
+}
+
+/* 13 */
+async function sc13(){
+  const s = stage('#sc13');
+  const managers = ['s13-m1','s13-m2','s13-m3'].map(id=>document.getElementById(id));
+  const workers = ['s13-w1','s13-w2','s13-w3'].map(id=>document.getElementById(id));
+  const cmd = document.getElementById('s13-cmd');
+  const out = document.getElementById('s13-out');
+  [...managers,...workers].forEach(n=>n.classList.remove('active','done'));
+  cmd.textContent=''; out.innerHTML='';
+
+  await s.say('三个 Manager 节点组成管理平面，高可用。');
+  for(const m of managers){
+    await s.moveTo(m, 400); m.classList.add('active'); await sleep(400);
+    m.classList.remove('active'); m.classList.add('done');
+  }
+
+  await s.say('三个 Worker 节点各自运行一个 web 副本。');
+  for(const w of workers){
+    await s.moveTo(w, 400); w.classList.add('active'); await sleep(400);
+    w.classList.remove('active'); w.classList.add('done');
+  }
+
+  await s.moveTo(cmd, 400);
+  const command = 'docker service update --image nginx:1.27-alpine web';
+  for(const ch of command){ cmd.textContent += ch; await sleep(35); }
+  await sleep(400);
+  out.innerHTML = '<span class="dim">t=0s: web.1 停止旧容器，启动新容器</span><br>' +
+                  '<span class="dim">t=10s: web.1 健康后，web.2 开始更新</span><br>' +
+                  '<span class="dim">t=20s: web.2 健康后，web.3 开始更新</span><br>' +
+                  '<span class="ok">t=30s: 全部更新完成，全程零停机</span>';
+  await s.say('Swarm 的滚动更新逐副本进行，先停一个、启一个，健康后才动下一个，全程不停机。');
+}
+
+/* 14 */
+async function sc14(){
+  const s = stage('#sc14');
+  const cmd = document.getElementById('s14-cmd');
+  const out = document.getElementById('s14-out');
+  cmd.textContent=''; out.innerHTML='';
+
+  const steps = [
+    { c:'docker build -t myapp:$GIT_SHA .', o:'<span class="ok">✔ 镜像 myapp:abc123 构建完成</span>', s:'构建。用 Git commit SHA 做标签，每次构建都可精确追溯。' },
+    { c:'trivy image --exit-code 1 --severity HIGH,CRITICAL myapp:$GIT_SHA', o:'<span class="ok">✔ 无高危漏洞，扫描通过</span>', s:'安全扫描。HIGH/CRITICAL 漏洞直接阻断，不让带病镜像进仓库。' },
+    { c:'docker tag myapp:$GIT_SHA registry.example.com/myapp:$GIT_SHA', o:'<span class="ok">✔ 已标记远程仓库标签</span>', s:'标记远程仓库。私有仓库需要先 docker login，CI 中用 secret。' },
+    { c:'docker push registry.example.com/myapp:$GIT_SHA', o:'<span class="ok">✔ 推送完成</span>', s:'推送到镜像仓库。' },
+    { c:'docker service update --image registry.example.com/myapp:$GIT_SHA myapp', o:'<span class="ok">✔ 滚动更新完成</span>', s:'部署。Swarm 中滚动更新，零停机替换。' }
+  ];
+
+  for(const st of steps){
+    cmd.textContent=''; out.innerHTML='';
+    await s.moveTo(cmd, 400);
+    for(const ch of st.c){ cmd.textContent += ch; await sleep(28); }
+    await sleep(300);
+    out.innerHTML = st.o;
+    await s.say(st.s);
+    await sleep(1100);
+  }
+  await s.say('构建 → 扫描 → 标记 → 推送 → 部署，这就是生产级 Docker 流水线的五步。');
+}
+
+const scenes = {sc1,sc2,sc3,sc4,sc5,sc6,sc7,sc8,sc9,sc10,sc11,sc12,sc13,sc14};
+const running = {};
+function run(id){
+  if(running[id]) return;
+  running[id] = true;
+  scenes[id]().catch(err=>{
+    console.error('scene error', id, err);
+  }).finally(()=>{ running[id] = false; });
+}
+document.querySelectorAll('.replay').forEach(btn=>{
+  btn.addEventListener('click', ()=> run(btn.dataset.sc));
+});
+if('IntersectionObserver' in window){
+  const played = new Set();
+  const io = new IntersectionObserver(entries=>{
+    entries.forEach(e=>{
+      if(e.isIntersecting && !played.has(e.target.id)){
+        played.add(e.target.id);
+        setTimeout(()=>run(e.target.id), 350);
+      }
+    });
+  },{threshold:0.35});
+  Object.keys(scenes).forEach(id=>{
+    const el = document.getElementById(id);
+    if(el) io.observe(el);
+  });
+}
+
+const revealEls = document.querySelectorAll('.reveal');
+if('IntersectionObserver' in window){
+  const rio = new IntersectionObserver(entries=>{
+    entries.forEach(e=>{
+      if(e.isIntersecting){ e.target.classList.add('vis'); rio.unobserve(e.target); }
+    });
+  },{threshold:0.08});
+  revealEls.forEach(el=>rio.observe(el));
+} else {
+  revealEls.forEach(el=>el.classList.add('vis'));
+}
+
+const progress = document.getElementById('progress');
+window.addEventListener('scroll', ()=>{
+  const h = document.documentElement.scrollHeight - window.innerHeight;
+  const p = h > 0 ? (window.scrollY / h) * 100 : 0;
+  progress.style.width = p + '%';
+}, {passive:true});
+
+})();
+</script>
+</body>
+</html>

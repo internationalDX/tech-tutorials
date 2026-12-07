@@ -1,0 +1,1008 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Python 全阶精通版 · 从零基础到高阶底层实战</title>
+<style>
+:root{
+  --bg:#05060f;
+  --panel:rgba(15,23,42,.72);
+  --border:rgba(148,163,184,.18);
+  --text:#e2e8f0;
+  --muted:#94a3b8;
+  --cyan:#22d3ee;
+  --purple:#a78bfa;
+  --pink:#f472b6;
+  --green:#4ade80;
+  --amber:#fbbf24;
+  --red:#fb7185;
+  --blue:#3b82f6;
+  --mono:"JetBrains Mono",Consolas,Monaco,"SFMono-Regular",monospace;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{
+  margin:0;background:var(--bg);color:var(--text);
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Microsoft YaHei","PingFang SC",sans-serif;
+  line-height:1.8;font-size:15.5px;overflow-x:hidden;
+}
+/* 背景 */
+.bg-grid{
+  position:fixed;inset:0;z-index:-3;pointer-events:none;
+  background-image:
+    linear-gradient(rgba(34,211,238,.045) 1px,transparent 1px),
+    linear-gradient(90deg,rgba(34,211,238,.045) 1px,transparent 1px);
+  background-size:44px 44px;
+  mask-image:radial-gradient(ellipse 80% 60% at 50% 0%,#000 30%,transparent 90%);
+}
+.bg-glow{position:fixed;inset:0;z-index:-2;pointer-events:none;overflow:hidden}
+.bg-glow::before,.bg-glow::after{content:"";position:absolute;border-radius:50%;filter:blur(120px);opacity:.35}
+.bg-glow::before{width:620px;height:620px;background:#22d3ee;top:-260px;left:-160px;animation:drift1 18s ease-in-out infinite}
+.bg-glow::after{width:560px;height:560px;background:#a78bfa;top:30%;right:-200px;animation:drift2 22s ease-in-out infinite}
+@keyframes drift1{50%{transform:translate(120px,80px) scale(1.15)}}
+@keyframes drift2{50%{transform:translate(-100px,120px) scale(1.1)}}
+/* 进度与导航 */
+.progress{position:fixed;top:0;left:0;height:3px;z-index:200;width:0;
+  background:linear-gradient(90deg,var(--cyan),var(--purple),var(--pink));
+  box-shadow:0 0 14px rgba(34,211,238,.7);transition:width .1s linear}
+.topnav{position:sticky;top:0;z-index:150;backdrop-filter:blur(18px);
+  background:rgba(5,6,15,.78);border-bottom:1px solid var(--border)}
+.topnav-inner{max-width:1180px;margin:0 auto;padding:12px 24px;display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.brand{font-weight:900;font-size:16px;letter-spacing:-.01em;
+  background:linear-gradient(90deg,var(--cyan),var(--purple),var(--pink));
+  -webkit-background-clip:text;background-clip:text;color:transparent;white-space:nowrap}
+.nav-links{display:flex;gap:4px;flex-wrap:wrap}
+.nav-links a{color:var(--muted);font-size:13px;padding:5px 11px;border-radius:8px;text-decoration:none;transition:.25s;white-space:nowrap}
+.nav-links a:hover{color:#fff;background:rgba(34,211,238,.1)}
+/* Hero */
+.hero{max-width:1180px;margin:0 auto;padding:70px 24px 46px;text-align:center;position:relative}
+.hero .badge{display:inline-block;font-size:12px;letter-spacing:.14em;text-transform:uppercase;
+  color:var(--cyan);border:1px solid rgba(34,211,238,.35);padding:5px 15px;border-radius:999px;
+  background:rgba(34,211,238,.06);margin-bottom:22px;box-shadow:0 0 24px rgba(34,211,238,.15)}
+.hero h1{font-size:clamp(32px,5.4vw,62px);line-height:1.08;margin:0 0 20px;font-weight:900;letter-spacing:-.03em;
+  background:linear-gradient(100deg,#fff 10%,var(--cyan) 35%,var(--purple) 62%,var(--pink) 90%);
+  background-size:220% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;
+  animation:shine 7s linear infinite}
+@keyframes shine{to{background-position:220% 0}}
+.hero p{max-width:720px;margin:0 auto;color:var(--muted);font-size:16.5px}
+.hero .stats{display:flex;justify-content:center;gap:34px;margin-top:34px;flex-wrap:wrap}
+.stat{text-align:center}
+.stat b{display:block;font-size:28px;font-family:var(--mono);font-weight:800;
+  background:linear-gradient(90deg,var(--cyan),var(--purple));-webkit-background-clip:text;background-clip:text;color:transparent}
+.stat span{font-size:12px;color:var(--muted)}
+/* 布局 */
+.wrap{max-width:1180px;margin:0 auto;padding:0 24px 120px}
+.chapter{margin-bottom:70px}
+.chapter-head{display:flex;align-items:center;gap:14px;margin-bottom:10px}
+.chapter-tag{font-size:11px;font-weight:800;letter-spacing:.16em;text-transform:uppercase;
+  padding:4px 12px;border-radius:6px;font-family:var(--mono)}
+.chapter[data-level="basic"] .chapter-tag{background:rgba(74,222,128,.12);color:var(--green);border:1px solid rgba(74,222,128,.3)}
+.chapter[data-level="mid"] .chapter-tag{background:rgba(34,211,238,.12);color:var(--cyan);border:1px solid rgba(34,211,238,.3)}
+.chapter[data-level="high"] .chapter-tag{background:rgba(167,139,250,.12);color:var(--purple);border:1px solid rgba(167,139,250,.3)}
+.chapter[data-level="expert"] .chapter-tag{background:rgba(244,114,182,.12);color:var(--pink);border:1px solid rgba(244,114,182,.3)}
+.chapter h2{font-size:28px;margin:0;font-weight:900;letter-spacing:-.02em;color:#fff}
+.chapter-sub{color:var(--muted);font-size:14px;margin:4px 0 28px 2px}
+/* 课程卡片 */
+.lesson{background:var(--panel);border:1px solid var(--border);border-radius:16px;
+  padding:26px 28px;margin-bottom:26px;backdrop-filter:blur(12px);
+  transition:border-color .3s,box-shadow .3s}
+.lesson:hover{border-color:rgba(34,211,238,.25);box-shadow:0 8px 40px rgba(34,211,238,.06)}
+.lesson h3{font-size:21px;margin:0 0 6px;color:#fff;font-weight:800;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.lesson h3 .no{font-family:var(--mono);font-size:13px;font-weight:700;
+  background:linear-gradient(135deg,var(--cyan),var(--purple));color:#020617;
+  padding:2px 9px;border-radius:6px}
+.lesson .lead{color:var(--muted);font-size:14px;margin:0 0 18px}
+.lesson p{margin:10px 0}
+.lesson ul,.lesson ol{padding-left:22px;margin:10px 0}
+.lesson li{margin:6px 0}
+.lesson table{width:100%;border-collapse:collapse;margin:14px 0;font-size:13.5px}
+.lesson th,.lesson td{border:1px solid var(--border);padding:9px 12px;text-align:left;vertical-align:top}
+.lesson th{background:rgba(30,41,59,.7);color:#f1f5f9;font-weight:700}
+.lesson tr:nth-child(even) td{background:rgba(30,41,59,.3)}
+/* 提示框 */
+.callout{border-radius:10px;padding:13px 16px;margin:16px 0;font-size:14px;border:1px solid}
+.callout b{display:block;margin-bottom:3px}
+.callout.tip{background:rgba(74,222,128,.06);border-color:rgba(74,222,128,.25)}
+.callout.tip b{color:var(--green)}
+.callout.warn{background:rgba(251,191,36,.06);border-color:rgba(251,191,36,.25)}
+.callout.warn b{color:var(--amber)}
+.callout.danger{background:rgba(251,113,133,.06);border-color:rgba(251,113,133,.25)}
+.callout.danger b{color:var(--red)}
+/* 场景容器 */
+.scene{margin:20px 0;border-radius:14px;overflow:hidden;position:relative;
+  border:1px solid rgba(34,211,238,.22);
+  background:linear-gradient(180deg,rgba(8,15,30,.95),rgba(5,8,18,.98));
+  box-shadow:0 0 0 1px rgba(34,211,238,.05),0 10px 50px rgba(34,211,238,.08)}
+.scene-top{display:flex;align-items:center;gap:8px;padding:10px 16px;
+  background:rgba(15,23,42,.9);border-bottom:1px solid var(--border);font-size:12px}
+.scene-top .dot{width:10px;height:10px;border-radius:50%}
+.dot.r{background:#ef4444}.dot.y{background:#eab308}.dot.g{background:#22c55e}
+.scene-top .st{font-family:var(--mono);font-size:11.5px;color:var(--cyan);margin-left:8px}
+.scene-top .lv{margin-left:auto;font-size:10px;letter-spacing:.1em;text-transform:uppercase;
+  padding:2px 8px;border-radius:5px;font-weight:700}
+.lv.b{background:rgba(74,222,128,.12);color:var(--green)}
+.lv.m{background:rgba(34,211,238,.12);color:var(--cyan)}
+.lv.h{background:rgba(167,139,250,.12);color:var(--purple)}
+.lv.e{background:rgba(244,114,182,.12);color:var(--pink)}
+/* 动画舞台 */
+.stage{position:relative;padding:22px 24px 80px;min-height:280px;overflow:hidden}
+.stage::before{content:"";position:absolute;inset:0;pointer-events:none;
+  background:radial-gradient(circle at 50% 0%,rgba(34,211,238,.06),transparent 60%)}
+.subtitle{position:absolute;left:24px;right:24px;bottom:16px;font-size:13px;color:#bae6fd;
+  background:rgba(8,15,30,.92);border:1px solid rgba(34,211,238,.25);border-radius:8px;
+  padding:8px 14px;min-height:36px;display:flex;align-items:center;gap:8px;
+  box-shadow:0 0 20px rgba(34,211,238,.1);z-index:10}
+.subtitle::before{content:"▶";color:var(--cyan);font-size:10px}
+.scene-foot{display:flex;align-items:center;gap:12px;padding:10px 16px;
+  background:rgba(15,23,42,.6);border-top:1px solid var(--border)}
+.replay{background:linear-gradient(135deg,rgba(34,211,238,.18),rgba(167,139,250,.18));
+  border:1px solid rgba(34,211,238,.4);color:var(--cyan);
+  padding:6px 16px;border-radius:8px;font-size:12.5px;font-weight:700;cursor:pointer;
+  transition:.25s;font-family:inherit}
+.replay:hover{background:rgba(34,211,238,.28);box-shadow:0 0 20px rgba(34,211,238,.3);transform:translateY(-1px)}
+.hint{font-size:11.5px;color:#64748b}
+/* 光标 */
+.cursor{position:absolute;left:0;top:0;width:22px;height:22px;z-index:50;pointer-events:none;
+  transform:translate(-100px,-100px);transition:transform .7s cubic-bezier(.4,0,.2,1);
+  filter:drop-shadow(0 0 6px rgba(34,211,238,.9))}
+.cursor svg{display:block}
+.cursor.click{animation:curClick .22s ease-out}
+@keyframes curClick{0%{transform:var(--tf) scale(1)}50%{transform:var(--tf) scale(.7)}100%{transform:var(--tf) scale(1)}}
+/* 终端 */
+.term{background:#020617;border:1px solid rgba(94,124,180,.3);border-radius:10px;
+  padding:16px 18px;font-family:var(--mono);font-size:12.5px;line-height:1.9;color:#94a3b8;min-height:170px;position:relative}
+.term .pr{color:var(--green)}
+.term .cmd{color:#e2e8f0}
+.term .ok{color:var(--green)}
+.term .warn{color:var(--amber)}
+.term .dim{color:#64748b}
+/* 节点 */
+.nodes{display:flex;align-items:center;justify-content:center;gap:0;flex-wrap:wrap;padding:10px 0}
+.node{padding:9px 16px;border-radius:9px;font-size:12px;font-weight:600;
+  border:1px solid rgba(94,124,180,.4);background:rgba(15,23,42,.9);color:#cbd5e1;
+  transition:.35s;text-align:center;line-height:1.3}
+.node small{display:block;font-size:9.5px;font-weight:400;color:#64748b}
+.node.active{border-color:var(--cyan);color:#fff;box-shadow:0 0 24px rgba(34,211,238,.4);transform:scale(1.05)}
+.node.done{border-color:rgba(74,222,128,.6);color:var(--green)}
+.node.fail{border-color:rgba(251,113,133,.6);color:var(--red)}
+.arrow{color:#475569;padding:0 7px;font-size:14px}
+/* 滚动渐入 */
+.reveal{opacity:0;transform:translateY(24px);transition:opacity .7s,transform .7s}
+.reveal.vis{opacity:1;transform:none}
+footer{border-top:1px solid var(--border);padding:30px 24px 60px;text-align:center;
+  color:#475569;font-size:12.5px;max-width:1180px;margin:0 auto}
+@media(max-width:820px){
+  .wrap{padding:0 14px 80px}
+  .hero{padding:44px 16px 30px}
+  .lesson{padding:20px 16px}
+  .stage{padding:16px 12px 80px}
+  .subtitle{position:static;margin-top:14px;left:auto;right:auto;bottom:auto}
+  .topnav-inner{padding:10px 14px}
+}
+@media(prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;transition-duration:.01ms!important}}
+</style>
+</head>
+<body>
+
+<div class="bg-grid"></div>
+<div class="bg-glow"></div>
+<div class="progress" id="progress"></div>
+
+<nav class="topnav">
+  <div class="topnav-inner">
+    <span class="brand">🐍 Python 精通级动画教程</span>
+    <div class="nav-links">
+      <a href="#ch-basic">基础篇</a>
+      <a href="#ch-mid">进阶篇</a>
+      <a href="#ch-high">高级篇</a>
+      <a href="#ch-expert">底层与并发</a>
+    </div>
+  </div>
+</nav>
+
+<header class="hero">
+  <div class="badge">Mastery · Zero to Advanced</div>
+  <h1>Python 全阶精通教程</h1>
+  <p>不满足于语法，深入机制底层。从推导式、闭包、魔法方法，到深浅拷贝、多线程 GIL 与多进程并发。每一步运行逻辑都像动画片一样演给你看。</p>
+  <div class="stats">
+    <div class="stat"><b>16</b><span>核心场景动画</span></div>
+    <div class="stat"><b>4</b><span>能力阶梯</span></div>
+    <div class="stat"><b>100%</b><span>实时交互演示</span></div>
+  </div>
+</header>
+
+<div class="wrap">
+
+<!-- ================= 基础篇 ================= -->
+<section class="chapter" id="ch-basic" data-level="basic">
+  <div class="chapter-head reveal"><span class="chapter-tag">LEVEL 01</span><h2>基础篇 · 快速夯实语法</h2></div>
+  <p class="chapter-sub reveal">目标：掌握变量、循环、函数与基础数据结构。这不仅是地基，更是写出优雅代码的前提。</p>
+
+  <!-- 01 -->
+  <article class="lesson reveal">
+    <h3><span class="no">01</span>变量、类型与内存引用</h3>
+    <p class="lead">Python 中的变量本质上是一个“标签”，贴在内存中的对象上。赋值即创建引用，指向发生变化时，标签会重新贴到新对象上。</p>
+    <div class="scene" id="sc1">
+      <div class="scene-top"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span class="st">scene_01.reference</span><span class="lv b">基础</span></div>
+      <div class="stage">
+        <div class="term" id="s1-term">
+          <span class="pr">>>></span> <span class="cmd" id="s1-cmd"></span><span id="s1-caret" style="color:var(--cyan)">▌</span>
+          <div id="s1-out" style="margin-top:10px"></div>
+        </div>
+        <div class="cursor" id="s1-cursor"><svg width="22" height="22" viewBox="0 0 24 24"><path d="M4 2 L4 19 L9.5 13.5 L12.5 20 L15.5 18.5 L12.5 12 L19.5 12 Z" fill="#fff" stroke="#0f172a" stroke-width="1.2"/></svg></div>
+        <div class="subtitle" id="s1-sub">准备开始…</div>
+      </div>
+      <div class="scene-foot"><button class="replay" data-sc="sc1">▶ 重播演示</button></div>
+    </div>
+  </article>
+
+  <!-- 02 -->
+  <article class="lesson reveal">
+    <h3><span class="no">02</span>函数、作用域与 LEGB 规则</h3>
+    <p class="lead">Python 寻找变量遵循 LEGB 规则：Local（局部） -> Enclosing（闭包外部） -> Global（全局） -> Built-in（内置）。理解作用域，是避免变量污染和踩坑的关键。</p>
+    <div class="scene" id="sc2">
+      <div class="scene-top"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span class="st">scene_02.legb</span><span class="lv b">基础</span></div>
+      <div class="stage">
+        <div class="nodes" style="margin-bottom:16px">
+          <div class="node" id="s2-l">Local<small>函数内部</small></div>
+          <span class="arrow">→</span>
+          <div class="node" id="s2-e">Enclosing<small>外层函数</small></div>
+          <span class="arrow">→</span>
+          <div class="node" id="s2-g">Global<small>模块全局</small></div>
+          <span class="arrow">→</span>
+          <div class="node" id="s2-b">Built-in<small>内置模块</small></div>
+        </div>
+        <div class="term" id="s2-term">
+          <span class="pr">>>></span> <span class="cmd" id="s2-cmd"></span><span id="s2-caret" style="color:var(--cyan)">▌</span>
+          <div id="s2-out" style="margin-top:10px"></div>
+        </div>
+        <div class="cursor" id="s2-cursor"><svg width="22" height="22" viewBox="0 0 24 24"><path d="M4 2 L4 19 L9.5 13.5 L12.5 20 L15.5 18.5 L12.5 12 L19.5 12 Z" fill="#fff" stroke="#0f172a" stroke-width="1.2"/></svg></div>
+        <div class="subtitle" id="s2-sub">准备开始…</div>
+      </div>
+      <div class="scene-foot"><button class="replay" data-sc="sc2">▶ 重播演示</button></div>
+    </div>
+  </article>
+</section>
+
+<!-- ================= 进阶篇 ================= -->
+<section class="chapter" id="ch-mid" data-level="mid">
+  <div class="chapter-head reveal"><span class="chapter-tag">LEVEL 02</span><h2>进阶篇 · Pythonic 与函数式</h2></div>
+  <p class="chapter-sub reveal">目标：掌握推导式、迭代器协议与闭包。这是从“能写”到“写得优雅”的分水岭。</p>
+
+  <!-- 03 -->
+  <article class="lesson reveal">
+    <h3><span class="no">03</span>列表推导式：一行代码的艺术</h3>
+    <p class="lead">推导式（Comprehension）是 Python 中最具标志性的语法糖，它能用一行代码完成循环、条件过滤和数据转换，执行效率比普通 for 循环更高。</p>
+    <div class="scene" id="sc3">
+      <div class="scene-top"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span class="st">scene_03.comprehension</span><span class="lv m">进阶</span></div>
+      <div class="stage">
+        <div class="term" id="s3-term">
+          <span class="pr">>>></span> <span class="cmd" id="s3-cmd"></span><span id="s3-caret" style="color:var(--cyan)">▌</span>
+          <div id="s3-out" style="margin-top:10px"></div>
+        </div>
+        <div class="cursor" id="s3-cursor"><svg width="22" height="22" viewBox="0 0 24 24"><path d="M4 2 L4 19 L9.5 13.5 L12.5 20 L15.5 18.5 L12.5 12 L19.5 12 Z" fill="#fff" stroke="#0f172a" stroke-width="1.2"/></svg></div>
+        <div class="subtitle" id="s3-sub">准备开始…</div>
+      </div>
+      <div class="scene-foot"><button class="replay" data-sc="sc3">▶ 重播演示</button></div>
+    </div>
+  </article>
+
+  <!-- 04 -->
+  <article class="lesson reveal">
+    <h3><span class="no">04</span>迭代器协议与生成器 yield</h3>
+    <p class="lead">只要实现了 <code>__iter__</code> 和 <code>__next__</code> 就是迭代器。而 <code>yield</code> 则是生成器的魔法，它像按了“暂停键”，每次只吐一个数据，极致节省内存。</p>
+    <div class="scene" id="sc4">
+      <div class="scene-top"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span class="st">scene_04.generator</span><span class="lv m">进阶</span></div>
+      <div class="stage">
+        <div class="nodes" style="margin-bottom:16px">
+          <div class="node" id="s4-start">next() 调用<small>触发执行</small></div>
+          <span class="arrow">→</span>
+          <div class="node" id="s4-yield">遇到 yield<small>产出值并暂停</small></div>
+          <span class="arrow">→</span>
+          <div class="node" id="s4-resume">再次 next()<small>恢复执行</small></div>
+        </div>
+        <div class="term" id="s4-term">
+          <span class="pr">>>></span> <span class="cmd" id="s4-cmd"></span><span id="s4-caret" style="color:var(--cyan)">▌</span>
+          <div id="s4-out" style="margin-top:10px"></div>
+        </div>
+        <div class="cursor" id="s4-cursor"><svg width="22" height="22" viewBox="0 0 24 24"><path d="M4 2 L4 19 L9.5 13.5 L12.5 20 L15.5 18.5 L12.5 12 L19.5 12 Z" fill="#fff" stroke="#0f172a" stroke-width="1.2"/></svg></div>
+        <div class="subtitle" id="s4-sub">准备开始…</div>
+      </div>
+      <div class="scene-foot"><button class="replay" data-sc="sc4">▶ 重播演示</button></div>
+    </div>
+  </article>
+
+  <!-- 05 -->
+  <article class="lesson reveal">
+    <h3><span class="no">05</span>闭包：函数记住它的出生地</h3>
+    <p class="lead">闭包（Closure）是指内部函数引用了外部函数的变量。即使外部函数已经执行结束，内部函数依然能“记住”那个变量。这是装饰器和状态保存的基础。</p>
+    <div class="scene" id="sc5">
+      <div class="scene-top"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span class="st">scene_05.closure</span><span class="lv m">进阶</span></div>
+      <div class="stage">
+        <div class="nodes" style="margin-bottom:16px">
+          <div class="node" id="s5-outer">外部函数<small>def outer(x):</small></div>
+          <span class="arrow">→</span>
+          <div class="node" id="s5-inner">内部函数<small>def inner(y):</small></div>
+          <span class="arrow">→</span>
+          <div class="node" id="s5-keep">捕获的变量 x<small>生命周期被延长</small></div>
+        </div>
+        <div class="term" id="s5-term">
+          <span class="pr">>>></span> <span class="cmd" id="s5-cmd"></span><span id="s5-caret" style="color:var(--cyan)">▌</span>
+          <div id="s5-out" style="margin-top:10px"></div>
+        </div>
+        <div class="cursor" id="s5-cursor"><svg width="22" height="22" viewBox="0 0 24 24"><path d="M4 2 L4 19 L9.5 13.5 L12.5 20 L15.5 18.5 L12.5 12 L19.5 12 Z" fill="#fff" stroke="#0f172a" stroke-width="1.2"/></svg></div>
+        <div class="subtitle" id="s5-sub">准备开始…</div>
+      </div>
+      <div class="scene-foot"><button class="replay" data-sc="sc5">▶ 重播演示</button></div>
+    </div>
+  </article>
+</section>
+
+<!-- ================= 高级篇 ================= -->
+<section class="chapter" id="ch-high" data-level="high">
+  <div class="chapter-head reveal"><span class="chapter-tag">LEVEL 03</span><h2>高级篇 · 面向对象与魔法方法</h2></div>
+  <p class="chapter-sub reveal">目标：深入 OOP 机制，掌握装饰器、魔术方法、上下文管理器。这决定你能否写出高内聚、低耦合的框架级代码。</p>
+
+  <!-- 06 -->
+  <article class="lesson reveal">
+    <h3><span class="no">06</span>装饰器：切面编程的核武器</h3>
+    <p class="lead">装饰器本质是一个接收函数并返回新函数的高阶函数。通过 <code>@</code> 语法糖，它能在不改变原函数代码的前提下，增加日志、计时、权限校验等功能。</p>
+    <div class="scene" id="sc6">
+      <div class="scene-top"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span class="st">scene_06.decorator</span><span class="lv h">高级</span></div>
+      <div class="stage">
+        <div class="nodes" style="margin-bottom:16px">
+          <div class="node" id="s6-origin">原函数<small>def hello()</small></div>
+          <span class="arrow">→</span>
+          <div class="node" id="s6-deco">装饰器函数<small>def timeit(func)</small></div>
+          <span class="arrow">→</span>
+          <div class="node" id="s6-new">包装后的函数<small>加入耗时统计</small></div>
+        </div>
+        <div class="term" id="s6-term">
+          <span class="pr">>>></span> <span class="cmd" id="s6-cmd"></span><span id="s6-caret" style="color:var(--cyan)">▌</span>
+          <div id="s6-out" style="margin-top:10px"></div>
+        </div>
+        <div class="cursor" id="s6-cursor"><svg width="22" height="22" viewBox="0 0 24 24"><path d="M4 2 L4 19 L9.5 13.5 L12.5 20 L15.5 18.5 L12.5 12 L19.5 12 Z" fill="#fff" stroke="#0f172a" stroke-width="1.2"/></svg></div>
+        <div class="subtitle" id="s6-sub">准备开始…</div>
+      </div>
+      <div class="scene-foot"><button class="replay" data-sc="sc6">▶ 重播演示</button></div>
+    </div>
+  </article>
+
+  <!-- 07 -->
+  <article class="lesson reveal">
+    <h3><span class="no">07</span>魔法方法：让对象像内置类型一样优雅</h3>
+    <p class="lead">Python 中双下划线包裹的方法（如 <code>__str__</code>、<code>__len__</code>、<code>__getitem__</code>）被称为魔法方法。它们让你自定义的类可以像列表、字典一样使用 <code>len()</code>、<code>[]</code> 下标甚至 <code>+</code> 拼接。</p>
+    <div class="scene" id="sc7">
+      <div class="scene-top"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span class="st">scene_07.magic_methods</span><span class="lv h">高级</span></div>
+      <div class="stage">
+        <div class="nodes" style="margin-bottom:16px">
+          <div class="node" id="s7-obj">自定义对象<small>class Playlist</small></div>
+          <span class="arrow">→</span>
+          <div class="node" id="s7-len">len() 触发<small>__len__()</small></div>
+          <span class="arrow">→</span>
+          <div class="node" id="s7-get">obj[0] 触发<small>__getitem__(0)</small></div>
+        </div>
+        <div class="term" id="s7-term">
+          <span class="pr">>>></span> <span class="cmd" id="s7-cmd"></span><span id="s7-caret" style="color:var(--cyan)">▌</span>
+          <div id="s7-out" style="margin-top:10px"></div>
+        </div>
+        <div class="cursor" id="s7-cursor"><svg width="22" height="22" viewBox="0 0 24 24"><path d="M4 2 L4 19 L9.5 13.5 L12.5 20 L15.5 18.5 L12.5 12 L19.5 12 Z" fill="#fff" stroke="#0f172a" stroke-width="1.2"/></svg></div>
+        <div class="subtitle" id="s7-sub">准备开始…</div>
+      </div>
+      <div class="scene-foot"><button class="replay" data-sc="sc7">▶ 重播演示</button></div>
+    </div>
+  </article>
+
+  <!-- 08 -->
+  <article class="lesson reveal">
+    <h3><span class="no">08</span>上下文管理器：with 语句的魔法</h3>
+    <p class="lead">打开文件、加锁、连接数据库，忘记释放资源会引发灾难。上下文管理器通过 <code>__enter__</code> 和 <code>__exit__</code>，保证了无论代码是否抛出异常，清理逻辑都必定执行。</p>
+    <div class="scene" id="sc8">
+      <div class="scene-top"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span class="st">scene_08.context_manager</span><span class="lv h">高级</span></div>
+      <div class="stage">
+        <div class="nodes" style="margin-bottom:16px">
+          <div class="node" id="s8-with">with 开始<small>触发 __enter__</small></div>
+          <span class="arrow">→</span>
+          <div class="node" id="s8-block">执行代码块<small>可能发生异常</small></div>
+          <span class="arrow">→</span>
+          <div class="node" id="s8-exit">with 结束<small>必定触发 __exit__</small></div>
+        </div>
+        <div class="term" id="s8-term">
+          <span class="pr">>>></span> <span class="cmd" id="s8-cmd"></span><span id="s8-caret" style="color:var(--cyan)">▌</span>
+          <div id="s8-out" style="margin-top:10px"></div>
+        </div>
+        <div class="cursor" id="s8-cursor"><svg width="22" height="22" viewBox="0 0 24 24"><path d="M4 2 L4 19 L9.5 13.5 L12.5 20 L15.5 18.5 L12.5 12 L19.5 12 Z" fill="#fff" stroke="#0f172a" stroke-width="1.2"/></svg></div>
+        <div class="subtitle" id="s8-sub">准备开始…</div>
+      </div>
+      <div class="scene-foot"><button class="replay" data-sc="sc8">▶ 重播演示</button></div>
+    </div>
+  </article>
+</section>
+
+<!-- ================= 底层与并发 ================= -->
+<section class="chapter" id="ch-expert" data-level="expert">
+  <div class="chapter-head reveal"><span class="chapter-tag">LEVEL 04</span><h2>精通篇 · 内存、并发与底层</h2></div>
+  <p class="chapter-sub reveal">目标：理解内存模型、深浅拷贝陷阱、GIL 机制与多线程/多进程架构。这是晋升高级开发、应对大厂面试的必修内功。</p>
+
+  <!-- 09 -->
+  <article class="lesson reveal">
+    <h3><span class="no">09</span>深浅拷贝：牵一发而动全身的陷阱</h3>
+    <p class="lead">对于不可变对象（如数字、字符串），深浅拷贝无区别。但对于列表、字典等嵌套的可变对象，浅拷贝只复制外层引用，改内层会双双受影响；深拷贝则会递归复制所有层级。</p>
+    <div class="scene" id="sc9">
+      <div class="scene-top"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span class="st">scene_09.copy</span><span class="lv e">精通</span></div>
+      <div class="stage">
+        <div class="nodes" style="margin-bottom:16px">
+          <div class="node" id="s9-origin">原始列表<small>a = [1, [2, 3]]</small></div>
+          <span class="arrow">→</span>
+          <div class="node" id="s9-shallow">浅拷贝<small>copy.copy(a)</small></div>
+          <span class="arrow">→</span>
+          <div class="node" id="s9-deep">深拷贝<small>copy.deepcopy(a)</small></div>
+        </div>
+        <div class="term" id="s9-term">
+          <span class="pr">>>></span> <span class="cmd" id="s9-cmd"></span><span id="s9-caret" style="color:var(--cyan)">▌</span>
+          <div id="s9-out" style="margin-top:10px"></div>
+        </div>
+        <div class="cursor" id="s9-cursor"><svg width="22" height="22" viewBox="0 0 24 24"><path d="M4 2 L4 19 L9.5 13.5 L12.5 20 L15.5 18.5 L12.5 12 L19.5 12 Z" fill="#fff" stroke="#0f172a" stroke-width="1.2"/></svg></div>
+        <div class="subtitle" id="s9-sub">准备开始…</div>
+      </div>
+      <div class="scene-foot"><button class="replay" data-sc="sc9">▶ 重播演示</button></div>
+    </div>
+  </article>
+
+  <!-- 10 -->
+  <article class="lesson reveal">
+    <h3><span class="no">10</span>多线程与 GIL：为什么 Python 多线程是假的？</h3>
+    <p class="lead">全局解释器锁（GIL）使得同一时刻只有一个线程能执行 Python 字节码。对于 CPU 密集型任务，多线程无法利用多核；但对于 I/O 密集型任务，线程在等待网络/磁盘时会释放 GIL，多线程依然有效。</p>
+    <div class="scene" id="sc10">
+      <div class="scene-top"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span class="st">scene_10.gil</span><span class="lv e">精通</span></div>
+      <div class="stage">
+        <div class="nodes" style="margin-bottom:16px">
+          <div class="node" id="s10-t1">线程 1<small>请求 GIL</small></div>
+          <div class="node" id="s10-t2" style="margin-left:10px">线程 2<small>等待 GIL</small></div>
+        </div>
+        <div style="height:30px;position:relative;margin:10px 0;" id="s10-track">
+          <div class="node active" id="s10-gil" style="position:absolute;left:50%;transform:translateX(-50%);border-color:var(--amber);color:var(--amber)">GIL 全局锁<small>同一时刻仅限一个线程</small></div>
+        </div>
+        <div class="term" id="s10-term">
+          <span class="pr">>>></span> <span class="cmd" id="s10-cmd"></span><span id="s10-caret" style="color:var(--cyan)">▌</span>
+          <div id="s10-out" style="margin-top:10px"></div>
+        </div>
+        <div class="cursor" id="s10-cursor"><svg width="22" height="22" viewBox="0 0 24 24"><path d="M4 2 L4 19 L9.5 13.5 L12.5 20 L15.5 18.5 L12.5 12 L19.5 12 Z" fill="#fff" stroke="#0f172a" stroke-width="1.2"/></svg></div>
+        <div class="subtitle" id="s10-sub">准备开始…</div>
+      </div>
+      <div class="scene-foot"><button class="replay" data-sc="sc10">▶ 重播演示</button></div>
+    </div>
+  </article>
+
+  <!-- 11 -->
+  <article class="lesson reveal">
+    <h3><span class="no">11</span>多进程并发：突破 GIL 的性能瓶颈</h3>
+    <p class="lead">为了压榨多核 CPU，Python 提供了 <code>multiprocessing</code> 模块。每个进程拥有独立的内存空间和 Python 解释器，因此完全不受 GIL 限制。</p>
+    <div class="scene" id="sc11">
+      <div class="scene-top"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span class="st">scene_11.multiprocessing</span><span class="lv e">精通</span></div>
+      <div class="stage">
+        <div class="nodes" style="margin-bottom:16px">
+          <div class="node" id="s11-main">主进程<small>Main Process</small></div>
+          <span class="arrow">→</span>
+          <div class="node" id="s11-p1">子进程 1<small>独立内存</small></div>
+          <div class="node" id="s11-p2" style="margin-left:10px">子进程 2<small>独立内存</small></div>
+        </div>
+        <div class="term" id="s11-term">
+          <span class="pr">>>></span> <span class="cmd" id="s11-cmd"></span><span id="s11-caret" style="color:var(--cyan)">▌</span>
+          <div id="s11-out" style="margin-top:10px"></div>
+        </div>
+        <div class="cursor" id="s11-cursor"><svg width="22" height="22" viewBox="0 0 24 24"><path d="M4 2 L4 19 L9.5 13.5 L12.5 20 L15.5 18.5 L12.5 12 L19.5 12 Z" fill="#fff" stroke="#0f172a" stroke-width="1.2"/></svg></div>
+        <div class="subtitle" id="s11-sub">准备开始…</div>
+      </div>
+      <div class="scene-foot"><button class="replay" data-sc="sc11">▶ 重播演示</button></div>
+    </div>
+  </article>
+
+  <!-- 12 -->
+  <article class="lesson reveal">
+    <h3><span class="no">12</span>异步编程：单线程实现百万并发</h3>
+    <p class="lead">异步编程（asyncio）是 I/O 密集型的终极武器。通过事件循环（Event Loop），当遇到 I/O 阻塞时，程序不等待，而是切去执行其他任务，一个单线程即可支撑极高并发。</p>
+    <div class="scene" id="sc12">
+      <div class="scene-top"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span class="st">scene_12.asyncio</span><span class="lv e">精通</span></div>
+      <div class="stage">
+        <div class="nodes" style="margin-bottom:16px">
+          <div class="node" id="s12-task1">协程 A<small>await I/O</small></div>
+          <div class="node" id="s12-task2" style="margin-left:10px">协程 B<small>await I/O</small></div>
+        </div>
+        <div style="height:30px;position:relative;margin:10px 0;" id="s12-track">
+          <div class="node active" id="s12-loop" style="position:absolute;left:50%;transform:translateX(-50%)">Event Loop<small>调度器</small></div>
+        </div>
+        <div class="term" id="s12-term">
+          <span class="pr">>>></span> <span class="cmd" id="s12-cmd"></span><span id="s12-caret" style="color:var(--cyan)">▌</span>
+          <div id="s12-out" style="margin-top:10px"></div>
+        </div>
+        <div class="cursor" id="s12-cursor"><svg width="22" height="22" viewBox="0 0 24 24"><path d="M4 2 L4 19 L9.5 13.5 L12.5 20 L15.5 18.5 L12.5 12 L19.5 12 Z" fill="#fff" stroke="#0f172a" stroke-width="1.2"/></svg></div>
+        <div class="subtitle" id="s12-sub">准备开始…</div>
+      </div>
+      <div class="scene-foot"><button class="replay" data-sc="sc12">▶ 重播演示</button></div>
+    </div>
+  </article>
+</section>
+
+</div>
+
+<footer>Python 精通级动画教程 · 场景动画为内嵌 CSS/JS 实时演示 · 建议使用最新版 Chrome / Edge / Safari 阅读</footer>
+
+<script>
+(function(){
+"use strict";
+const sleep = ms => new Promise(r=>setTimeout(r,ms));
+
+function stage(sel){
+  const root = document.querySelector(sel);
+  return {
+    root,
+    cur: root.querySelector('.cursor'),
+    sub: root.querySelector('.subtitle'),
+    async say(t){ this.sub.textContent = t; },
+    async moveTo(el, ms=650){
+      if(!el) return;
+      const sr = root.getBoundingClientRect();
+      const r = el.getBoundingClientRect();
+      const x = r.left - sr.left + r.width*0.55;
+      const y = r.top - sr.top + r.height*0.55;
+      this.cur.style.transitionDuration = ms+'ms';
+      this.cur.style.transform = `translate(${x}px, ${y}px)`;
+      this.cur.style.setProperty('--tf', `translate(${x}px, ${y}px)`);
+      await sleep(ms);
+    },
+    async type(el, text, ms=45){
+      if(!el) return;
+      const span = el.querySelector('.val') || el;
+      el.classList.add('typing');
+      span.textContent = '';
+      for(const ch of text){
+        span.textContent += ch;
+        await sleep(ms);
+      }
+      el.classList.remove('typing');
+    },
+    async packet(fromEl, toEl, color='#22d3ee'){
+      const sr = root.getBoundingClientRect();
+      const a = fromEl.getBoundingClientRect();
+      const b = toEl.getBoundingClientRect();
+      const p = document.createElement('div');
+      p.className = 'packet';
+      p.style.background = color;
+      p.style.boxShadow = `0 0 16px ${color}`;
+      p.style.left = (a.left - sr.left + a.width/2 - 5)+'px';
+      p.style.top  = (a.top  - sr.top  + a.height/2 - 5)+'px';
+      p.style.transition = 'none';
+      root.appendChild(p);
+      await sleep(30);
+      p.style.transition = 'all .85s cubic-bezier(.4,0,.2,1)';
+      p.style.left = (b.left - sr.left + b.width/2 - 5)+'px';
+      p.style.top  = (b.top  - sr.top  + b.height/2 - 5)+'px';
+      await sleep(880);
+      p.remove();
+    }
+  };
+}
+
+/* 01 变量与引用 */
+async function sc1(){
+  const s = stage('#sc1');
+  const cmd = document.getElementById('s1-cmd');
+  const out = document.getElementById('s1-out');
+  cmd.textContent=''; out.innerHTML='';
+
+  await s.moveTo(cmd, 400);
+  const c1 = 'a = [1, 2, 3]';
+  for(const ch of c1){ cmd.textContent += ch; await sleep(40); }
+  await sleep(300);
+  out.innerHTML = '<span class="dim">变量 a 指向了一个列表对象 (地址: 0x7f1a)</span>';
+  await s.say('变量不是盒子，它是贴在对象上的标签。a 目前指向内存中的列表。');
+  await sleep(1200);
+
+  cmd.textContent=''; out.innerHTML='';
+  const c2 = 'b = a';
+  for(const ch of c2){ cmd.textContent += ch; await sleep(40); }
+  await sleep(300);
+  out.innerHTML = '<span class="dim">b 和 a 指向了同一个内存地址 (0x7f1a)</span>';
+  await s.say('赋值只是复制了引用。b 和 a 现在是同一个对象的两个标签。');
+  await sleep(1200);
+
+  cmd.textContent=''; out.innerHTML='';
+  const c3 = 'a.append(4)';
+  for(const ch of c3){ cmd.textContent += ch; await sleep(40); }
+  await sleep(300);
+  out.innerHTML = '<span class="dim">a 变为 [1, 2, 3, 4]</span><br><span class="dim">b 变为 [1, 2, 3, 4]</span>';
+  await s.say('修改 a 指向的列表，b 也会跟着变，因为它们指向同一个对象。这是最常踩的坑。');
+}
+
+/* 02 LEGB */
+async function sc2(){
+  const s = stage('#sc2');
+  const nL = document.getElementById('s2-l');
+  const nE = document.getElementById('s2-e');
+  const nG = document.getElementById('s2-g');
+  const nB = document.getElementById('s2-b');
+  const cmd = document.getElementById('s2-cmd');
+  const out = document.getElementById('s2-out');
+  
+  [nL, nE, nG, nB].forEach(n=>n.classList.remove('active','done'));
+  cmd.textContent=''; out.innerHTML='';
+
+  await s.say('找变量时，先看函数内部（Local）。');
+  await s.moveTo(nL, 500); nL.classList.add('active'); await sleep(600);
+  nL.classList.remove('active'); nL.classList.add('done');
+  
+  await s.say('如果没有，再去外层嵌套函数找（Enclosing）。');
+  await s.moveTo(nE, 500); nE.classList.add('active'); await sleep(600);
+  nE.classList.remove('active'); nE.classList.add('done');
+
+  await s.say('再找不到，就去全局作用域找（Global）。');
+  await s.moveTo(nG, 500); nG.classList.add('active'); await sleep(600);
+  nG.classList.remove('active'); nG.classList.add('done');
+
+  await s.say('最后，去内置模块找（Built-in），比如 print、len。');
+  await s.moveTo(nB, 500); nB.classList.add('active'); await sleep(600);
+
+  await s.moveTo(cmd, 400);
+  const command = 'x = "global"\ndef outer():\n    x = "enclosing"\n    def inner():\n        x = "local"\n        print(x)';
+  for(const ch of command){ cmd.textContent += ch; await sleep(25); }
+  await sleep(300);
+  out.innerHTML = '<span class="ok">local</span>';
+  await s.say('作用域是词法决定的，按照 L -> E -> G -> B 的顺序查找。');
+}
+
+/* 03 推导式 */
+async function sc3(){
+  const s = stage('#sc3');
+  const cmd = document.getElementById('s3-cmd');
+  const out = document.getElementById('s3-out');
+  cmd.textContent=''; out.innerHTML='';
+
+  await s.moveTo(cmd, 400);
+  const c1 = '# 普通写法\nres = []\nfor i in range(5):\n    if i % 2 == 0:\n        res.append(i*i)';
+  for(const ch of c1){ cmd.textContent += ch; await sleep(20); }
+  await sleep(500);
+  out.innerHTML = '<span class="dim">耗时 4 行代码，执行较慢</span>';
+  await s.say('传统写法需要创建空列表、循环、判断、追加，逻辑分散。');
+  await sleep(1500);
+
+  cmd.textContent=''; out.innerHTML='';
+  const c2 = '# 推导式写法\nres = [i*i for i in range(5) if i % 2 == 0]';
+  for(const ch of c2){ cmd.textContent += ch; await sleep(30); }
+  await sleep(300);
+  out.innerHTML = '<span class="ok">[0, 4, 16]</span>';
+  await s.say('推导式把整个逻辑浓缩为一行，C 语言级别的底层实现，执行速度比手动 append 快得多。');
+}
+
+/* 04 生成器 */
+async function sc4(){
+  const s = stage('#sc4');
+  const start = document.getElementById('s4-start');
+  const yld = document.getElementById('s4-yield');
+  const resume = document.getElementById('s4-resume');
+  const cmd = document.getElementById('s4-cmd');
+  const out = document.getElementById('s4-out');
+  
+  [start, yld, resume].forEach(n=>n.classList.remove('active','done'));
+  cmd.textContent=''; out.innerHTML='';
+
+  await s.say('生成器创建后并不执行代码。第一次调用 next() 才开始。');
+  await s.moveTo(start, 500); start.classList.add('active'); await sleep(700);
+  start.classList.remove('active'); start.classList.add('done');
+
+  await s.say('遇到 yield 1，交出值，函数在此时“冻结”暂停。');
+  await s.moveTo(yld, 500); yld.classList.add('active'); await sleep(700);
+  yld.classList.remove('active'); yld.classList.add('done');
+
+  await s.say('再次 next() 时，从上次暂停的地方恢复，继续往下走。');
+  await s.moveTo(resume, 500); resume.classList.add('active'); await sleep(700);
+
+  await s.moveTo(cmd, 400);
+  const command = 'def gen():\n    print("开始")\n    yield 1\n    print("继续")\n    yield 2\n\ng = gen()\nprint(next(g))';
+  for(const ch of command){ cmd.textContent += ch; await sleep(25); }
+  await sleep(300);
+  out.innerHTML = '<span class="dim">开始</span><br><span class="ok">1</span>';
+  await s.say('生成器按需计算，处理 10GB 的文件也不会撑爆内存。');
+}
+
+/* 05 闭包 */
+async function sc5(){
+  const s = stage('#sc5');
+  const outer = document.getElementById('s5-outer');
+  const inner = document.getElementById('s5-inner');
+  const keep = document.getElementById('s5-keep');
+  const cmd = document.getElementById('s5-cmd');
+  const out = document.getElementById('s5-out');
+  
+  [outer, inner, keep].forEach(n=>n.classList.remove('active','done'));
+  cmd.textContent=''; out.innerHTML='';
+
+  await s.say('外部函数接收一个参数 x，并定义了一个内部函数。');
+  await s.moveTo(outer, 500); outer.classList.add('active'); await sleep(700);
+  outer.classList.remove('active'); outer.classList.add('done');
+
+  await s.say('内部函数引用了外部的 x。');
+  await s.moveTo(inner, 500); inner.classList.add('active'); await sleep(700);
+  inner.classList.remove('active'); inner.classList.add('done');
+
+  await s.say('即使外部函数已执行完毕，x 也没有被销毁，被内部函数“记住”了。');
+  await s.moveTo(keep, 500); keep.classList.add('active'); await sleep(700);
+
+  await s.moveTo(cmd, 400);
+  const command = 'def outer(x):\n    def inner(y):\n        return x + y\n    return inner\n\nadd5 = outer(5)\nprint(add5(10))';
+  for(const ch of command){ cmd.textContent += ch; await sleep(25); }
+  await sleep(300);
+  out.innerHTML = '<span class="ok">15</span>';
+  await s.say('闭包让函数拥有了私有状态，这是许多高级设计模式的基础。');
+}
+
+/* 06 装饰器 */
+async function sc6(){
+  const s = stage('#sc6');
+  const origin = document.getElementById('s6-origin');
+  const deco = document.getElementById('s6-deco');
+  const newF = document.getElementById('s6-new');
+  const cmd = document.getElementById('s6-cmd');
+  const out = document.getElementById('s6-out');
+  
+  [origin, deco, newF].forEach(n=>n.classList.remove('active','done'));
+  cmd.textContent=''; out.innerHTML='';
+
+  await s.say('这是一个平平无奇的原函数。');
+  await s.moveTo(origin, 500); origin.classList.add('active'); await sleep(600);
+  origin.classList.remove('active'); origin.classList.add('done');
+
+  await s.say('加上 @timeit 装饰器。');
+  await s.moveTo(deco, 500); deco.classList.add('active'); await sleep(600);
+  deco.classList.remove('active'); deco.classList.add('done');
+
+  await s.say('Python 在底层把原函数当作参数传入，用 wrapper 函数替换了它。');
+  await s.moveTo(newF, 500); newF.classList.add('active'); await sleep(600);
+
+  await s.moveTo(cmd, 400);
+  const command = '@timeit\ndef process():\n    # 复杂逻辑\n    pass\n\nprocess()';
+  for(const ch of command){ cmd.textContent += ch; await sleep(30); }
+  await sleep(300);
+  out.innerHTML = '<span class="dim">计时开始...</span><br><span class="dim">执行中...</span><br><span class="ok">耗时 1.2s</span>';
+  await s.say('原函数代码一行没改，但悄无声息地获得了耗时统计功能。这就是切面编程。');
+}
+
+/* 07 魔法方法 */
+async function sc7(){
+  const s = stage('#sc7');
+  const obj = document.getElementById('s7-obj');
+  const len = document.getElementById('s7-len');
+  const get = document.getElementById('s7-get');
+  const cmd = document.getElementById('s7-cmd');
+  const out = document.getElementById('s7-out');
+  
+  [obj, len, get].forEach(n=>n.classList.remove('active','done'));
+  cmd.textContent=''; out.innerHTML='';
+
+  await s.say('定义一个自定义类 Playlist。');
+  await s.moveTo(obj, 500); obj.classList.add('active'); await sleep(600);
+  obj.classList.remove('active'); obj.classList.add('done');
+
+  await s.say('调用 len(obj) 时，实际触发的是内部的 __len__ 方法。');
+  await s.moveTo(len, 500); len.classList.add('active'); await sleep(600);
+  len.classList.remove('active'); len.classList.add('done');
+
+  await s.say('调用 obj[0] 时，实际触发的是内部的 __getitem__ 方法。');
+  await s.moveTo(get, 500); get.classList.add('active'); await sleep(600);
+
+  await s.moveTo(cmd, 400);
+  const command = 'class Playlist:\n    def __init__(self, songs):\n        self.songs = songs\n    def __len__(self):\n        return len(self.songs)\n    def __getitem__(self, idx):\n        return self.songs[idx]';
+  for(const ch of command){ cmd.textContent += ch; await sleep(20); }
+  await sleep(300);
+  out.innerHTML = '<span class="ok">>>> len(p)<br>3</span>';
+  await s.say('实现了魔法方法，自定义对象就能无缝融入 Python 的生态，像内置类型一样优雅。');
+}
+
+/* 08 上下文管理器 */
+async function sc8(){
+  const s = stage('#sc8');
+  const w = document.getElementById('s8-with');
+  const block = document.getElementById('s8-block');
+  const exit = document.getElementById('s8-exit');
+  const cmd = document.getElementById('s8-cmd');
+  const out = document.getElementById('s8-out');
+  
+  [w, block, exit].forEach(n=>n.classList.remove('active','done','fail'));
+  cmd.textContent=''; out.innerHTML='';
+
+  await s.say('进入 with 代码块前，自动触发 __enter__。');
+  await s.moveTo(w, 500); w.classList.add('active'); await sleep(600);
+  w.classList.remove('active'); w.classList.add('done');
+
+  await s.say('在代码块内执行可能抛异常的代码。');
+  await s.moveTo(block, 500); block.classList.add('active'); await sleep(600);
+  block.classList.remove('active'); block.classList.add('done');
+
+  await s.say('不管是否报错，离开 with 时必定触发 __exit__ 释放资源。');
+  await s.moveTo(exit, 500); exit.classList.add('active'); await sleep(600);
+
+  await s.moveTo(cmd, 400);
+  const command = 'with open("data.txt", "r") as f:\n    data = f.read()\n# 不需要手动 f.close()';
+  for(const ch of command){ cmd.textContent += ch; await sleep(30); }
+  await sleep(300);
+  out.innerHTML = '<span class="ok">✔ 文件已安全关闭</span>';
+  await s.say('上下文管理器让你告别资源泄露，这是编写健壮系统的必备素养。');
+}
+
+/* 09 深浅拷贝 */
+async function sc9(){
+  const s = stage('#sc9');
+  const origin = document.getElementById('s9-origin');
+  const shallow = document.getElementById('s9-shallow');
+  const deep = document.getElementById('s9-deep');
+  const cmd = document.getElementById('s9-cmd');
+  const out = document.getElementById('s9-out');
+  
+  [origin, shallow, deep].forEach(n=>n.classList.remove('active','done'));
+  cmd.textContent=''; out.innerHTML='';
+
+  await s.say('原始嵌套列表：a = [1, [2, 3]]');
+  await s.moveTo(origin, 500); origin.classList.add('active'); await sleep(600);
+  origin.classList.remove('active'); origin.classList.add('done');
+
+  await s.say('浅拷贝 copy.copy(a)：只复制了最外层。内层列表还是共享的。');
+  await s.moveTo(shallow, 500); shallow.classList.add('active'); await sleep(600);
+  shallow.classList.remove('active'); shallow.classList.add('done');
+
+  await s.say('深拷贝 copy.deepcopy(a)：递归复制了所有层级，完全独立。');
+  await s.moveTo(deep, 500); deep.classList.add('active'); await sleep(600);
+
+  await s.moveTo(cmd, 400);
+  const command = 'import copy\na = [1, [2, 3]]\nb = copy.copy(a)\nc = copy.deepcopy(a)\na[1][0] = 99';
+  for(const ch of command){ cmd.textContent += ch; await sleep(25); }
+  await sleep(300);
+  out.innerHTML = '<span class="dim">a = [1, [99, 3]]</span><br><span class="dim">b = [1, [99, 3]] (被连带修改)</span><br><span class="ok">c = [1, [2, 3]] (完全独立)</span>';
+  await s.say('浅拷贝是“牵一发而动全身”的罪魁祸首。涉及嵌套可变数据时，永远考虑深拷贝。');
+}
+
+/* 10 GIL */
+async function sc10(){
+  const s = stage('#sc10');
+  const t1 = document.getElementById('s10-t1');
+  const t2 = document.getElementById('s10-t2');
+  const gil = document.getElementById('s10-gil');
+  const cmd = document.getElementById('s10-cmd');
+  const out = document.getElementById('s10-out');
+  
+  [t1, t2].forEach(n=>n.classList.remove('active','done','fail'));
+  cmd.textContent=''; out.innerHTML='';
+
+  await s.say('线程 1 抢占到全局解释器锁 GIL。');
+  await s.moveTo(t1, 500); t1.classList.add('active'); await sleep(600);
+  
+  await s.say('此时线程 2 也想执行，但它必须等待锁释放。');
+  await s.moveTo(t2, 500); t2.classList.add('active'); t1.classList.remove('active'); t1.classList.add('done'); await sleep(600);
+  t2.classList.remove('active'); t2.classList.add('fail'); // 等待失败状态
+
+  await s.moveTo(gil, 500); gil.classList.add('active'); await sleep(600);
+
+  await s.moveTo(cmd, 400);
+  const command = '# CPU 密集型任务\nimport threading\n# 多线程执行 CPU 计算\nt1.start(); t2.start()';
+  for(const ch of command){ cmd.textContent += ch; await sleep(30); }
+  await sleep(300);
+  out.innerHTML = '<span class="warn">⚠ 耗时并没有因为多线程而减少</span>';
+  await s.say('GIL 使得同一时刻只能有一个线程执行字节码。对于死算的 CPU 任务，多线程形同虚设，甚至更慢。');
+  gil.classList.remove('active');
+}
+
+/* 11 多进程 */
+async function sc11(){
+  const s = stage('#sc11');
+  const main = document.getElementById('s11-main');
+  const p1 = document.getElementById('s11-p1');
+  const p2 = document.getElementById('s11-p2');
+  const cmd = document.getElementById('s11-cmd');
+  const out = document.getElementById('s11-out');
+  
+  [main, p1, p2].forEach(n=>n.classList.remove('active','done'));
+  cmd.textContent=''; out.innerHTML='';
+
+  await s.say('主进程启动，分配任务。');
+  await s.moveTo(main, 500); main.classList.add('active'); await sleep(600);
+  main.classList.remove('active'); main.classList.add('done');
+
+  await s.say('创建子进程 1，分配独立的内存和解释器。');
+  await s.moveTo(p1, 500); p1.classList.add('active'); await sleep(600);
+  p1.classList.remove('active'); p1.classList.add('done');
+
+  await s.say('创建子进程 2，同样独立。它们互不干扰，并行利用多核。');
+  await s.moveTo(p2, 500); p2.classList.add('active'); await sleep(600);
+
+  await s.moveTo(cmd, 400);
+  const command = 'import multiprocessing\np1 = multiprocessing.Process(target=task)\np2 = multiprocessing.Process(target=task)\np1.start(); p2.start()';
+  for(const ch of command){ cmd.textContent += ch; await sleep(25); }
+  await sleep(300);
+  out.innerHTML = '<span class="ok">✔ 耗时减半，完美利用双核 CPU</span>';
+  await s.say('绕过 GIL 限制的唯一解是多进程。每个进程有独立的解释器，真正实现了物理上的并行计算。');
+  p2.classList.remove('active'); p2.classList.add('done');
+}
+
+/* 12 异步 */
+async function sc12(){
+  const s = stage('#sc12');
+  const task1 = document.getElementById('s12-task1');
+  const task2 = document.getElementById('s12-task2');
+  const loop = document.getElementById('s12-loop');
+  const cmd = document.getElementById('s12-cmd');
+  const out = document.getElementById('s12-out');
+  
+  [task1, task2].forEach(n=>n.classList.remove('active','done'));
+  cmd.textContent=''; out.innerHTML='';
+
+  await s.say('协程 A 遇到网络请求，发起 await，交出控制权。');
+  await s.moveTo(task1, 500); task1.classList.add('active'); await sleep(600);
+  task1.classList.remove('active'); task1.classList.add('done'); 
+
+  await s.say('事件循环毫不迟疑，立刻切换去执行协程 B。');
+  await s.moveTo(task2, 500); task2.classList.add('active'); await sleep(600);
+  task2.classList.remove('active'); task2.classList.add('done');
+
+  await s.say('此时 A 和 B 都在等待网络，单线程内没有任何阻塞。');
+  await s.moveTo(loop, 500); loop.classList.add('active'); await sleep(600);
+
+  await s.moveTo(cmd, 400);
+  const command = 'import asyncio\nasync def fetch():\n    await asyncio.sleep(1)\n\nawait asyncio.gather(fetch(), fetch())';
+  for(const ch of command){ cmd.textContent += ch; await sleep(25); }
+  await sleep(300);
+  out.innerHTML = '<span class="ok">✔ 总耗时 1 秒，而非 2 秒</span>';
+  await s.say('这就是单线程下的并发神话。只要代码中存在大量的 I/O 等待，asyncio 就是性能王者。');
+  loop.classList.remove('active');
+}
+
+const scenes = {sc1,sc2,sc3,sc4,sc5,sc6,sc7,sc8,sc9,sc10,sc11,sc12};
+const running = {};
+function run(id){
+  if(running[id]) return;
+  running[id] = true;
+  scenes[id]().catch(err=>{
+    console.error('scene error', id, err);
+  }).finally(()=>{ running[id] = false; });
+}
+document.querySelectorAll('.replay').forEach(btn=>{
+  btn.addEventListener('click', ()=> run(btn.dataset.sc));
+});
+if('IntersectionObserver' in window){
+  const played = new Set();
+  const io = new IntersectionObserver(entries=>{
+    entries.forEach(e=>{
+      if(e.isIntersecting && !played.has(e.target.id)){
+        played.add(e.target.id);
+        setTimeout(()=>run(e.target.id), 350);
+      }
+    });
+  },{threshold:0.35});
+  Object.keys(scenes).forEach(id=>{
+    const el = document.getElementById(id);
+    if(el) io.observe(el);
+  });
+}
+
+const revealEls = document.querySelectorAll('.reveal');
+if('IntersectionObserver' in window){
+  const rio = new IntersectionObserver(entries=>{
+    entries.forEach(e=>{
+      if(e.isIntersecting){ e.target.classList.add('vis'); rio.unobserve(e.target); }
+    });
+  },{threshold:0.08});
+  revealEls.forEach(el=>rio.observe(el));
+} else {
+  revealEls.forEach(el=>el.classList.add('vis'));
+}
+
+const progress = document.getElementById('progress');
+window.addEventListener('scroll', ()=>{
+  const h = document.documentElement.scrollHeight - window.innerHeight;
+  const p = h > 0 ? (window.scrollY / h) * 100 : 0;
+  progress.style.width = p + '%';
+}, {passive:true});
+
+})();
+</script>
+</body>
+</html>
