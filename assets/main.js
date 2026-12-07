@@ -13,7 +13,14 @@ const MODULES = [
     desc: "镜像构建、容器编排、网络与数据卷，从入门到 Compose 实战的容器化指南。",
     path: "./docker/",
     tags: ["容器", "DevOps", "Compose"]
-  }
+  },
+  {
+  icon: "🐍",
+  title: "Python 编程语言",
+  desc: "从语法基础、数据结构到函数与面向对象，再到虚拟环境、依赖管理与实战项目，系统掌握 Python 开发。",
+  path: "./python/",
+  tags: ["编程基础", "自动化", "数据分析"]
+}
 ];
 
 /* ========== 规划中的模块 ========== */
