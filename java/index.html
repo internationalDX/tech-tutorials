@@ -1,1 +1,857 @@
-<!DOCTYPE html><meta charset="utf-8"><title>JMeter</title><h1>JMeter 教学系列 · 建设中</h1><p><a href="../">← 返回首页</a></p>
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Java 全阶精通版 · 从零基础到高阶底层实战</title>
+<style>
+:root{
+  --bg:#05060f;
+  --panel:rgba(15,23,42,.72);
+  --border:rgba(148,163,184,.18);
+  --text:#e2e8f0;
+  --muted:#94a3b8;
+  --cyan:#22d3ee;
+  --purple:#a78bfa;
+  --pink:#f472b6;
+  --green:#4ade80;
+  --amber:#fbbf24;
+  --red:#fb7185;
+  --blue:#3b82f6;
+  --mono:"JetBrains Mono",Consolas,Monaco,"SFMono-Regular",monospace;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{
+  margin:0;background:var(--bg);color:var(--text);
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Microsoft YaHei","PingFang SC",sans-serif;
+  line-height:1.8;font-size:15.5px;overflow-x:hidden;
+}
+/* 背景 */
+.bg-grid{
+  position:fixed;inset:0;z-index:-3;pointer-events:none;
+  background-image:
+    linear-gradient(rgba(34,211,238,.045) 1px,transparent 1px),
+    linear-gradient(90deg,rgba(34,211,238,.045) 1px,transparent 1px);
+  background-size:44px 44px;
+  mask-image:radial-gradient(ellipse 80% 60% at 50% 0%,#000 30%,transparent 90%);
+}
+.bg-glow{position:fixed;inset:0;z-index:-2;pointer-events:none;overflow:hidden}
+.bg-glow::before,.bg-glow::after{content:"";position:absolute;border-radius:50%;filter:blur(120px);opacity:.35}
+.bg-glow::before{width:620px;height:620px;background:#22d3ee;top:-260px;left:-160px;animation:drift1 18s ease-in-out infinite}
+.bg-glow::after{width:560px;height:560px;background:#a78bfa;top:30%;right:-200px;animation:drift2 22s ease-in-out infinite}
+@keyframes drift1{50%{transform:translate(120px,80px) scale(1.15)}}
+@keyframes drift2{50%{transform:translate(-100px,120px) scale(1.1)}}
+/* 进度与导航 */
+.progress{position:fixed;top:0;left:0;height:3px;z-index:200;width:0;
+  background:linear-gradient(90deg,var(--cyan),var(--purple),var(--pink));
+  box-shadow:0 0 14px rgba(34,211,238,.7);transition:width .1s linear}
+.topnav{position:sticky;top:0;z-index:150;backdrop-filter:blur(18px);
+  background:rgba(5,6,15,.78);border-bottom:1px solid var(--border)}
+.topnav-inner{max-width:1180px;margin:0 auto;padding:12px 24px;display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.brand{font-weight:900;font-size:16px;letter-spacing:-.01em;
+  background:linear-gradient(90deg,var(--cyan),var(--purple),var(--pink));
+  -webkit-background-clip:text;background-clip:text;color:transparent;white-space:nowrap}
+.nav-links{display:flex;gap:4px;flex-wrap:wrap;margin-left:auto}
+.nav-links a{color:var(--muted);font-size:13px;padding:5px 11px;border-radius:8px;text-decoration:none;transition:.25s;white-space:nowrap}
+.nav-links a:hover{color:#fff;background:rgba(34,211,238,.1)}
+
+/* 右上角返回按钮 */
+.btn-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  text-decoration: none;
+  padding: 6px 10px;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  margin-left: 10px;
+  transition: all .3s cubic-bezier(.4,0,.2,1);
+}
+.btn-back svg {
+  width: 16px;
+  height: 16px;
+  color: var(--cyan);
+  transition: transform .3s;
+}
+.btn-back span {
+  font-size: 13px;
+  font-weight: 900;
+  letter-spacing: -.01em;
+  background: linear-gradient(90deg, var(--cyan), var(--purple), var(--pink));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.btn-back:hover svg {
+  transform: translateX(-4px);
+  filter: drop-shadow(0 0 6px rgba(34, 211, 238, 0.6));
+}
+
+/* Hero */
+.hero{max-width:1180px;margin:0 auto;padding:70px 24px 46px;text-align:center;position:relative}
+.hero .badge{display:inline-block;font-size:12px;letter-spacing:.14em;text-transform:uppercase;
+  color:var(--cyan);border:1px solid rgba(34,211,238,.35);padding:5px 15px;border-radius:999px;
+  background:rgba(34,211,238,.06);margin-bottom:22px;box-shadow:0 0 24px rgba(34,211,238,.15)}
+.hero h1{font-size:clamp(32px,5.4vw,62px);line-height:1.08;margin:0 0 20px;font-weight:900;letter-spacing:-.03em;
+  background:linear-gradient(100deg,#fff 10%,var(--cyan) 35%,var(--purple) 62%,var(--pink) 90%);
+  background-size:220% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;
+  animation:shine 7s linear infinite}
+@keyframes shine{to{background-position:220% 0}}
+.hero p{max-width:720px;margin:0 auto;color:var(--muted);font-size:16.5px}
+.hero .stats{display:flex;justify-content:center;gap:34px;margin-top:34px;flex-wrap:wrap}
+.stat{text-align:center}
+.stat b{display:block;font-size:28px;font-family:var(--mono);font-weight:800;
+  background:linear-gradient(90deg,var(--cyan),var(--purple));-webkit-background-clip:text;background-clip:text;color:transparent}
+.stat span{font-size:12px;color:var(--muted)}
+/* 布局 */
+.wrap{max-width:1180px;margin:0 auto;padding:0 24px 120px}
+.chapter{margin-bottom:70px}
+.chapter-head{display:flex;align-items:center;gap:14px;margin-bottom:10px}
+.chapter-tag{font-size:11px;font-weight:800;letter-spacing:.16em;text-transform:uppercase;
+  padding:4px 12px;border-radius:6px;font-family:var(--mono)}
+.chapter[data-level="basic"] .chapter-tag{background:rgba(74,222,128,.12);color:var(--green);border:1px solid rgba(74,222,128,.3)}
+.chapter[data-level="mid"] .chapter-tag{background:rgba(34,211,238,.12);color:var(--cyan);border:1px solid rgba(34,211,238,.3)}
+.chapter[data-level="high"] .chapter-tag{background:rgba(167,139,250,.12);color:var(--purple);border:1px solid rgba(167,139,250,.3)}
+.chapter[data-level="expert"] .chapter-tag{background:rgba(244,114,182,.12);color:var(--pink);border:1px solid rgba(244,114,182,.3)}
+.chapter h2{font-size:28px;margin:0;font-weight:900;letter-spacing:-.02em;color:#fff}
+.chapter-sub{color:var(--muted);font-size:14px;margin:4px 0 28px 2px}
+/* 课程卡片 */
+.lesson{background:var(--panel);border:1px solid var(--border);border-radius:16px;
+  padding:26px 28px;margin-bottom:26px;backdrop-filter:blur(12px);
+  transition:border-color .3s,box-shadow .3s}
+.lesson:hover{border-color:rgba(34,211,238,.25);box-shadow:0 8px 40px rgba(34,211,238,.06)}
+.lesson h3{font-size:21px;margin:0 0 6px;color:#fff;font-weight:800;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.lesson h3 .no{font-family:var(--mono);font-size:13px;font-weight:700;
+  background:linear-gradient(135deg,var(--cyan),var(--purple));color:#020617;
+  padding:2px 9px;border-radius:6px}
+.lesson .lead{color:var(--muted);font-size:14px;margin:0 0 18px}
+.lesson p{margin:10px 0}
+.lesson ul,.lesson ol{padding-left:22px;margin:10px 0}
+.lesson li{margin:6px 0}
+.lesson table{width:100%;border-collapse:collapse;margin:14px 0;font-size:13.5px}
+.lesson th,.lesson td{border:1px solid var(--border);padding:9px 12px;text-align:left;vertical-align:top}
+.lesson th{background:rgba(30,41,59,.7);color:#f1f5f9;font-weight:700}
+.lesson tr:nth-child(even) td{background:rgba(30,41,59,.3)}
+/* 提示框 */
+.callout{border-radius:10px;padding:13px 16px;margin:16px 0;font-size:14px;border:1px solid}
+.callout b{display:block;margin-bottom:3px}
+.callout.tip{background:rgba(74,222,128,.06);border-color:rgba(74,222,128,.25)}
+.callout.tip b{color:var(--green)}
+.callout.warn{background:rgba(251,191,36,.06);border-color:rgba(251,191,36,.25)}
+.callout.warn b{color:var(--amber)}
+.callout.danger{background:rgba(251,113,133,.06);border-color:rgba(251,113,133,.25)}
+.callout.danger b{color:var(--red)}
+/* 场景容器 */
+.scene{margin:20px 0;border-radius:14px;overflow:hidden;position:relative;
+  border:1px solid rgba(34,211,238,.22);
+  background:linear-gradient(180deg,rgba(8,15,30,.95),rgba(5,8,18,.98));
+  box-shadow:0 0 0 1px rgba(34,211,238,.05),0 10px 50px rgba(34,211,238,.08)}
+.scene-top{display:flex;align-items:center;gap:8px;padding:10px 16px;
+  background:rgba(15,23,42,.9);border-bottom:1px solid var(--border);font-size:12px}
+.scene-top .dot{width:10px;height:10px;border-radius:50%}
+.dot.r{background:#ef4444}.dot.y{background:#eab308}.dot.g{background:#22c55e}
+.scene-top .st{font-family:var(--mono);font-size:11.5px;color:var(--cyan);margin-left:8px}
+.scene-top .lv{margin-left:auto;font-size:10px;letter-spacing:.1em;text-transform:uppercase;
+  padding:2px 8px;border-radius:5px;font-weight:700}
+.lv.b{background:rgba(74,222,128,.12);color:var(--green)}
+.lv.m{background:rgba(34,211,238,.12);color:var(--cyan)}
+.lv.h{background:rgba(167,139,250,.12);color:var(--purple)}
+.lv.e{background:rgba(244,114,182,.12);color:var(--pink)}
+/* 动画舞台 */
+.stage{position:relative;padding:22px 24px 80px;min-height:280px;overflow:hidden}
+.stage::before{content:"";position:absolute;inset:0;pointer-events:none;
+  background:radial-gradient(circle at 50% 0%,rgba(34,211,238,.06),transparent 60%)}
+.subtitle{position:absolute;left:24px;right:24px;bottom:16px;font-size:13px;color:#bae6fd;
+  background:rgba(8,15,30,.92);border:1px solid rgba(34,211,238,.25);border-radius:8px;
+  padding:8px 14px;min-height:36px;display:flex;align-items:center;gap:8px;
+  box-shadow:0 0 20px rgba(34,211,238,.1);z-index:10}
+.subtitle::before{content:"▶";color:var(--cyan);font-size:10px}
+.scene-foot{display:flex;align-items:center;gap:12px;padding:10px 16px;
+  background:rgba(15,23,42,.6);border-top:1px solid var(--border)}
+.replay{background:linear-gradient(135deg,rgba(34,211,238,.18),rgba(167,139,250,.18));
+  border:1px solid rgba(34,211,238,.4);color:var(--cyan);
+  padding:6px 16px;border-radius:8px;font-size:12.5px;font-weight:700;cursor:pointer;
+  transition:.25s;font-family:inherit}
+.replay:hover{background:rgba(34,211,238,.28);box-shadow:0 0 20px rgba(34,211,238,.3);transform:translateY(-1px)}
+.hint{font-size:11.5px;color:#64748b}
+/* 光标 */
+.cursor{position:absolute;left:0;top:0;width:22px;height:22px;z-index:50;pointer-events:none;
+  transform:translate(-100px,-100px);transition:transform .7s cubic-bezier(.4,0,.2,1);
+  filter:drop-shadow(0 0 6px rgba(34,211,238,.9))}
+.cursor svg{display:block}
+.cursor.click{animation:curClick .22s ease-out}
+@keyframes curClick{0%{transform:var(--tf) scale(1)}50%{transform:var(--tf) scale(.7)}100%{transform:var(--tf) scale(1)}}
+/* 终端 */
+.term{background:#020617;border:1px solid rgba(94,124,180,.3);border-radius:10px;
+  padding:16px 18px;font-family:var(--mono);font-size:12.5px;line-height:1.9;color:#94a3b8;min-height:170px;position:relative}
+.term .pr{color:var(--green)}
+.term .cmd{color:#e2e8f0}
+.term .ok{color:var(--green)}
+.term .warn{color:var(--amber)}
+.term .dim{color:#64748b}
+/* 节点 */
+.nodes{display:flex;align-items:center;justify-content:center;gap:0;flex-wrap:wrap;padding:10px 0}
+.node{padding:9px 16px;border-radius:9px;font-size:12px;font-weight:600;
+  border:1px solid rgba(94,124,180,.4);background:rgba(15,23,42,.9);color:#cbd5e1;
+  transition:.35s;text-align:center;line-height:1.3}
+.node small{display:block;font-size:9.5px;font-weight:400;color:#64748b}
+.node.active{border-color:var(--cyan);color:#fff;box-shadow:0 0 24px rgba(34,211,238,.4);transform:scale(1.05)}
+.node.done{border-color:rgba(74,222,128,.6);color:var(--green)}
+.node.fail{border-color:rgba(251,113,133,.6);color:var(--red)}
+.arrow{color:#475569;padding:0 7px;font-size:14px}
+/* 滚动渐入 */
+.reveal{opacity:0;transform:translateY(24px);transition:opacity .7s,transform .7s}
+.reveal.vis{opacity:1;transform:none}
+footer{border-top:1px solid var(--border);padding:30px 24px 60px;text-align:center;
+  color:#475569;font-size:12.5px;max-width:1180px;margin:0 auto}
+@media(max-width:820px){
+  .wrap{padding:0 14px 80px}
+  .hero{padding:44px 16px 30px}
+  .lesson{padding:20px 16px}
+  .stage{padding:16px 12px 80px}
+  .subtitle{position:static;margin-top:14px;left:auto;right:auto;bottom:auto}
+  .topnav-inner{padding:10px 14px}
+  .btn-back span { display: none; }
+  .btn-back { padding: 6px 8px; }
+}
+@media(prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;transition-duration:.01ms!important}}
+</style>
+</head>
+<body>
+
+<div class="bg-grid"></div>
+<div class="bg-glow"></div>
+<div class="progress" id="progress"></div>
+
+<nav class="topnav">
+  <div class="topnav-inner">
+    <span class="brand">☕ Java 精通级动画教程</span>
+    <div class="nav-links">
+      <a href="#ch-basic">基础篇</a>
+      <a href="#ch-mid">进阶篇</a>
+      <a href="#ch-high">高级篇</a>
+      <a href="#ch-expert">底层与并发</a>
+    </div>
+    <a href="javascript:history.back()" class="btn-back" title="返回上一级">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <polyline points="15 18 9 12 15 6"></polyline>
+      </svg>
+      <span>返回</span>
+    </a>
+  </div>
+</nav>
+
+<header class="hero">
+  <div class="badge">Mastery · Zero to Advanced</div>
+  <h1>Java 全阶精通教程</h1>
+  <p>从一次编译到处处运行，深入 JVM 机制。从类与对象、集合框架、多线程并发，到垃圾回收与函数式编程。每一步运行逻辑都像动画片一样演给你看。</p>
+  <div class="stats">
+    <div class="stat"><b>12</b><span>核心场景动画</span></div>
+    <div class="stat"><b>4</b><span>能力阶梯</span></div>
+    <div class="stat"><b>100%</b><span>实时交互演示</span></div>
+  </div>
+</header>
+
+<div class="wrap">
+
+<!-- ================= 基础篇 ================= -->
+<section class="chapter" id="ch-basic" data-level="basic">
+  <div class="chapter-head reveal"><span class="chapter-tag">LEVEL 01</span><h2>基础篇 · 快速夯实语法</h2></div>
+  <p class="chapter-sub reveal">目标：掌握变量、数据类型、类与对象、控制流。这是 Java 面向对象体系的地基。</p>
+
+  <!-- 01 -->
+  <article class="lesson reveal">
+    <h3><span class="no">01</span>基本类型与引用类型</h3>
+    <p class="lead">Java 是强类型语言。基本类型（如 <code>int</code>、<code>double</code>）直接存储在栈内存中；而引用类型（如 <code>String</code>、对象）在栈中存的是地址引用，真实数据在堆内存中。</p>
+    <div class="scene" id="sc1">
+      <div class="scene-top"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span class="st">scene_01.types</span><span class="lv b">基础</span></div>
+      <div class="stage">
+        <div class="term" id="s1-term">
+          <span class="pr">jshell></span> <span class="cmd" id="s1-cmd"></span><span id="s1-caret" style="color:var(--cyan)">▌</span>
+          <div id="s1-out" style="margin-top:10px"></div>
+        </div>
+        <div class="cursor" id="s1-cursor"><svg width="22" height="22" viewBox="0 0 24 24"><path d="M4 2 L4 19 L9.5 13.5 L12.5 20 L15.5 18.5 L12.5 12 L19.5 12 Z" fill="#fff" stroke="#0f172a" stroke-width="1.2"/></svg></div>
+        <div class="subtitle" id="s1-sub">准备开始…</div>
+      </div>
+      <div class="scene-foot"><button class="replay" data-sc="sc1">▶ 重播演示</button></div>
+    </div>
+  </article>
+
+  <!-- 02 -->
+  <article class="lesson reveal">
+    <h3><span class="no">02</span>类与对象：万物皆对象</h3>
+    <p class="lead">类是模板（设计图），对象是实例（真实的房子）。使用 <code>new</code> 关键字在堆内存中开辟空间，并调用构造方法完成初始化。</p>
+    <div class="scene" id="sc2">
+      <div class="scene-top"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span class="st">scene_02.oop</span><span class="lv b">基础</span></div>
+      <div class="stage">
+        <div class="nodes" style="margin-bottom:16px">
+          <div class="node" id="s2-class">类 (Class)<small>User.java</small></div>
+          <span class="arrow">→ new →</span>
+          <div class="node" id="s2-init">构造方法<small>User("Tom")</small></div>
+          <span class="arrow">→</span>
+          <div class="node" id="s2-obj">对象 (Object)<small>堆内存实例</small></div>
+        </div>
+        <div class="term" id="s2-term">
+          <span class="pr">jshell></span> <span class="cmd" id="s2-cmd"></span><span id="s2-caret" style="color:var(--cyan)">▌</span>
+          <div id="s2-out" style="margin-top:10px"></div>
+        </div>
+        <div class="cursor" id="s2-cursor"><svg width="22" height="22" viewBox="0 0 24 24"><path d="M4 2 L4 19 L9.5 13.5 L12.5 20 L15.5 18.5 L12.5 12 L19.5 12 Z" fill="#fff" stroke="#0f172a" stroke-width="1.2"/></svg></div>
+        <div class="subtitle" id="s2-sub">准备开始…</div>
+      </div>
+      <div class="scene-foot"><button class="replay" data-sc="sc2">▶ 重播演示</button></div>
+    </div>
+  </article>
+</section>
+
+<!-- ================= 进阶篇 ================= -->
+<section class="chapter" id="ch-mid" data-level="mid">
+  <div class="chapter-head reveal"><span class="chapter-tag">LEVEL 02</span><h2>进阶篇 · 面向对象三大特性</h2></div>
+  <p class="chapter-sub reveal">目标：吃透封装、继承、多态，以及接口与抽象类。这是 Java 架构设计的灵魂。</p>
+
+  <!-- 03 -->
+  <article class="lesson reveal">
+    <h3><span class="no">03</span>继承与多态：同一个行为，不同的表现</h3>
+    <p class="lead">多态指父类引用指向子类对象。调用同名方法时，实际执行的是子类重写（Override）后的方法。这就是 Java 动态绑定的威力。</p>
+    <div class="scene" id="sc3">
+      <div class="scene-top"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span class="st">scene_03.polymorphism</span><span class="lv m">进阶</span></div>
+      <div class="stage">
+        <div class="nodes" style="margin-bottom:16px">
+          <div class="node" id="s3-parent">父类引用<small>Animal a</small></div>
+          <span class="arrow">→ new →</span>
+          <div class="node" id="s3-child">子类对象<small>new Dog()</small></div>
+          <span class="arrow">→ 调用 →</span>
+          <div class="node" id="s3-method">动态绑定<small>Dog 的 speak()</small></div>
+        </div>
+        <div class="term" id="s3-term">
+          <span class="pr">jshell></span> <span class="cmd" id="s3-cmd"></span><span id="s3-caret" style="color:var(--cyan)">▌</span>
+          <div id="s3-out" style="margin-top:10px"></div>
+        </div>
+        <div class="cursor" id="s3-cursor"><svg width="22" height="22" viewBox="0 0 24 24"><path d="M4 2 L4 19 L9.5 13.5 L12.5 20 L15.5 18.5 L12.5 12 L19.5 12 Z" fill="#fff" stroke="#0f172a" stroke-width="1.2"/></svg></div>
+        <div class="subtitle" id="s3-sub">准备开始…</div>
+      </div>
+      <div class="scene-foot"><button class="replay" data-sc="sc3">▶ 重播演示</button></div>
+    </div>
+  </article>
+
+  <!-- 04 -->
+  <article class="lesson reveal">
+    <h3><span class="no">04</span>接口与抽象类：规范与模板</h3>
+    <p class="lead">抽象类表达“is-a”关系，提取公共代码；接口表达“can-do”能力，定义行为规范。Java 8 之后接口也可以有 default 方法。</p>
+    <div class="scene" id="sc4">
+      <div class="scene-top"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span class="st">scene_04.interface</span><span class="lv m">进阶</span></div>
+      <div class="stage">
+        <div class="nodes" style="margin-bottom:16px">
+          <div class="node" id="s4-interface">接口 Interface<small>Flyable</small></div>
+          <span class="arrow">→ implements →</span>
+          <div class="node" id="s4-impl">实现类<small>Bird</small></div>
+          <span class="arrow">→</span>
+          <div class="node" id="s4-do">重写方法<small>fly()</small></div>
+        </div>
+        <div class="term" id="s4-term">
+          <span class="pr">jshell></span> <span class="cmd" id="s4-cmd"></span><span id="s4-caret" style="color:var(--cyan)">▌</span>
+          <div id="s4-out" style="margin-top:10px"></div>
+        </div>
+        <div class="cursor" id="s4-cursor"><svg width="22" height="22" viewBox="0 0 24 24"><path d="M4 2 L4 19 L9.5 13.5 L12.5 20 L15.5 18.5 L12.5 12 L19.5 12 Z" fill="#fff" stroke="#0f172a" stroke-width="1.2"/></svg></div>
+        <div class="subtitle" id="s4-sub">准备开始…</div>
+      </div>
+      <div class="scene-foot"><button class="replay" data-sc="sc4">▶ 重播演示</button></div>
+    </div>
+  </article>
+</section>
+
+<!-- ================= 高级篇 ================= -->
+<section class="chapter" id="ch-high" data-level="high">
+  <div class="chapter-head reveal"><span class="chapter-tag">LEVEL 03</span><h2>高级篇 · 集合框架与异常</h2></div>
+  <p class="chapter-sub reveal">目标：掌握 List/Map 底层原理、异常处理机制。写出健壮且高效的业务代码。</p>
+
+  <!-- 05 -->
+  <article class="lesson reveal">
+    <h3><span class="no">05</span>ArrayList 与 HashMap 底层扩容</h3>
+    <p class="lead">ArrayList 底层是数组，空间不足时会自动扩容（通常变为原来的 1.5 倍）。HashMap 底层是数组+链表+红黑树，当链表长度超过 8 且容量大于 64 时，转为红黑树。</p>
+    <div class="scene" id="sc5">
+      <div class="scene-top"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span class="st">scene_05.collections</span><span class="lv h">高级</span></div>
+      <div class="stage">
+        <div class="nodes" style="margin-bottom:16px">
+          <div class="node" id="s5-add">添加元素<small>数组容量已满</small></div>
+          <span class="arrow">→ 触发 →</span>
+          <div class="node" id="s5-grow">扩容 1.5 倍<small>Arrays.copyOf</small></div>
+          <span class="arrow">→</span>
+          <div class="node" id="s5-finish">迁移数据<small>旧数组丢弃</small></div>
+        </div>
+        <div class="term" id="s5-term">
+          <span class="pr">jshell></span> <span class="cmd" id="s5-cmd"></span><span id="s5-caret" style="color:var(--cyan)">▌</span>
+          <div id="s5-out" style="margin-top:10px"></div>
+        </div>
+        <div class="cursor" id="s5-cursor"><svg width="22" height="22" viewBox="0 0 24 24"><path d="M4 2 L4 19 L9.5 13.5 L12.5 20 L15.5 18.5 L12.5 12 L19.5 12 Z" fill="#fff" stroke="#0f172a" stroke-width="1.2"/></svg></div>
+        <div class="subtitle" id="s5-sub">准备开始…</div>
+      </div>
+      <div class="scene-foot"><button class="replay" data-sc="sc5">▶ 重播演示</button></div>
+    </div>
+  </article>
+
+  <!-- 06 -->
+  <article class="lesson reveal">
+    <h3><span class="no">06</span>异常处理：优雅的兜底机制</h3>
+    <p class="lead">Java 的异常体系分为 Error 和 Exception。Exception 又分受检异常（Checked，必须处理）和运行时异常（Runtime）。使用 <code>try-catch-finally</code> 保障资源必定被释放。</p>
+    <div class="scene" id="sc6">
+      <div class="scene-top"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span class="st">scene_06.exception</span><span class="lv h">高级</span></div>
+      <div class="stage">
+        <div class="nodes" style="margin-bottom:16px">
+          <div class="node" id="s6-try">try 块<small>执行可能出错的代码</small></div>
+          <span class="arrow">→ 抛出 →</span>
+          <div class="node" id="s6-catch" style="border-color:var(--red);color:var(--red)">catch 捕获<small>处理异常</small></div>
+          <span class="arrow">→ 必定执行 →</span>
+          <div class="node" id="s6-finally">finally 块<small>释放资源</small></div>
+        </div>
+        <div class="term" id="s6-term">
+          <span class="pr">jshell></span> <span class="cmd" id="s6-cmd"></span><span id="s6-caret" style="color:var(--cyan)">▌</span>
+          <div id="s6-out" style="margin-top:10px"></div>
+        </div>
+        <div class="cursor" id="s6-cursor"><svg width="22" height="22" viewBox="0 0 24 24"><path d="M4 2 L4 19 L9.5 13.5 L12.5 20 L15.5 18.5 L12.5 12 L19.5 12 Z" fill="#fff" stroke="#0f172a" stroke-width="1.2"/></svg></div>
+        <div class="subtitle" id="s6-sub">准备开始…</div>
+      </div>
+      <div class="scene-foot"><button class="replay" data-sc="sc6">▶ 重播演示</button></div>
+    </div>
+  </article>
+</section>
+
+<!-- ================= 底层与并发 ================= -->
+<section class="chapter" id="ch-expert" data-level="expert">
+  <div class="chapter-head reveal"><span class="chapter-tag">LEVEL 04</span><h2>精通篇 · 并发编程与 JVM</h2></div>
+  <p class="chapter-sub reveal">目标：理解多线程生命周期、锁竞争、JVM 内存模型与垃圾回收。这是 Java 高级工程师的护城河。</p>
+
+  <!-- 07 -->
+  <article class="lesson reveal">
+    <h3><span class="no">07</span>多线程：状态流转与并发竞争</h3>
+    <p class="lead">线程有 NEW（新建）、RUNNABLE（就绪/运行）、BLOCKED（阻塞）、WAITING（等待）、TERMINATED（终止）五大状态。多个线程操作共享变量时，必须加锁（如 synchronized）。</p>
+    <div class="scene" id="sc7">
+      <div class="scene-top"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span class="st">scene_07.thread</span><span class="lv e">精通</span></div>
+      <div class="stage">
+        <div class="nodes" style="margin-bottom:16px">
+          <div class="node" id="s7-new">新建状态<small>NEW</small></div>
+          <span class="arrow">→ start() →</span>
+          <div class="node" id="s7-ready">就绪状态<small>RUNNABLE</small></div>
+          <span class="arrow">→ 获得 CPU →</span>
+          <div class="node" id="s7-run" style="border-color:var(--green);color:var(--green)">运行状态<small>RUNNING</small></div>
+        </div>
+        <div class="term" id="s7-term">
+          <span class="pr">jshell></span> <span class="cmd" id="s7-cmd"></span><span id="s7-caret" style="color:var(--cyan)">▌</span>
+          <div id="s7-out" style="margin-top:10px"></div>
+        </div>
+        <div class="cursor" id="s7-cursor"><svg width="22" height="22" viewBox="0 0 24 24"><path d="M4 2 L4 19 L9.5 13.5 L12.5 20 L15.5 18.5 L12.5 12 L19.5 12 Z" fill="#fff" stroke="#0f172a" stroke-width="1.2"/></svg></div>
+        <div class="subtitle" id="s7-sub">准备开始…</div>
+      </div>
+      <div class="scene-foot"><button class="replay" data-sc="sc7">▶ 重播演示</button></div>
+    </div>
+  </article>
+
+  <!-- 08 -->
+  <article class="lesson reveal">
+    <h3><span class="no">08</span>JVM 内存模型与垃圾回收 (GC)</h3>
+    <p class="lead">JVM 内存主要分为线程共享的堆（Heap）、方法区，以及线程私有的虚拟机栈、本地方法栈、程序计数器。GC 主要发生在堆内存，使用可达性分析算法判断对象是否存活。</p>
+    <div class="scene" id="sc8">
+      <div class="scene-top"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span class="st">scene_08.jvm_gc</span><span class="lv e">精通</span></div>
+      <div class="stage">
+        <div class="nodes" style="margin-bottom:16px">
+          <div class="node" id="s8-heap">堆内存<small>新生代 / 老年代</small></div>
+          <span class="arrow">→ 可达性分析 →</span>
+          <div class="node" id="s8-mark">标记存活对象<small>GC Roots</small></div>
+          <span class="arrow">→ 清理 →</span>
+          <div class="node" id="s8-clear" style="border-color:var(--red);color:var(--red)">清除垃圾<small>回收内存</small></div>
+        </div>
+        <div class="term" id="s8-term">
+          <span class="pr">jshell></span> <span class="cmd" id="s8-cmd"></span><span id="s8-caret" style="color:var(--cyan)">▌</span>
+          <div id="s8-out" style="margin-top:10px"></div>
+        </div>
+        <div class="cursor" id="s8-cursor"><svg width="22" height="22" viewBox="0 0 24 24"><path d="M4 2 L4 19 L9.5 13.5 L12.5 20 L15.5 18.5 L12.5 12 L19.5 12 Z" fill="#fff" stroke="#0f172a" stroke-width="1.2"/></svg></div>
+        <div class="subtitle" id="s8-sub">准备开始…</div>
+      </div>
+      <div class="scene-foot"><button class="replay" data-sc="sc8">▶ 重播演示</button></div>
+    </div>
+  </article>
+
+  <!-- 09 -->
+  <article class="lesson reveal">
+    <h3><span class="no">09</span>函数式编程与 Stream 流</h3>
+    <p class="lead">Java 8 引入 Lambda 表达式和 Stream API。Stream 像一条流水线，支持链式调用，能极其优雅地完成集合的过滤、映射和归约，且不改变原集合的数据。</p>
+    <div class="scene" id="sc9">
+      <div class="scene-top"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span class="st">scene_09.stream</span><span class="lv e">精通</span></div>
+      <div class="stage">
+        <div class="nodes" style="margin-bottom:16px">
+          <div class="node" id="s9-list">数据源<small>List集合</small></div>
+          <span class="arrow">→ stream() →</span>
+          <div class="node" id="s9-filter">中间操作<small>filter 过滤</small></div>
+          <span class="arrow">→ map() →</span>
+          <div class="node" id="s9-collect">终端操作<small>collect 收集</small></div>
+        </div>
+        <div class="term" id="s9-term">
+          <span class="pr">jshell></span> <span class="cmd" id="s9-cmd"></span><span id="s9-caret" style="color:var(--cyan)">▌</span>
+          <div id="s9-out" style="margin-top:10px"></div>
+        </div>
+        <div class="cursor" id="s9-cursor"><svg width="22" height="22" viewBox="0 0 24 24"><path d="M4 2 L4 19 L9.5 13.5 L12.5 20 L15.5 18.5 L12.5 12 L19.5 12 Z" fill="#fff" stroke="#0f172a" stroke-width="1.2"/></svg></div>
+        <div class="subtitle" id="s9-sub">准备开始…</div>
+      </div>
+      <div class="scene-foot"><button class="replay" data-sc="sc9">▶ 重播演示</button></div>
+    </div>
+  </article>
+</section>
+
+</div>
+
+<footer>Java 精通级动画教程 · 场景动画为内嵌 CSS/JS 实时演示 · 建议使用最新版 Chrome / Edge / Safari 阅读</footer>
+
+<script>
+(function(){
+"use strict";
+const sleep = ms => new Promise(r=>setTimeout(r,ms));
+
+function stage(sel){
+  const root = document.querySelector(sel);
+  return {
+    root,
+    cur: root.querySelector('.cursor'),
+    sub: root.querySelector('.subtitle'),
+    async say(t){ this.sub.textContent = t; },
+    async moveTo(el, ms=650){
+      if(!el) return;
+      const sr = root.getBoundingClientRect();
+      const r = el.getBoundingClientRect();
+      const x = r.left - sr.left + r.width*0.55;
+      const y = r.top - sr.top + r.height*0.55;
+      this.cur.style.transitionDuration = ms+'ms';
+      this.cur.style.transform = `translate(${x}px, ${y}px)`;
+      this.cur.style.setProperty('--tf', `translate(${x}px, ${y}px)`);
+      await sleep(ms);
+    },
+    async type(el, text, ms=45){
+      if(!el) return;
+      const span = el.querySelector('.val') || el;
+      el.classList.add('typing');
+      span.textContent = '';
+      for(const ch of text){
+        span.textContent += ch;
+        await sleep(ms);
+      }
+      el.classList.remove('typing');
+    }
+  };
+}
+
+/* 01 基本类型 */
+async function sc1(){
+  const s = stage('#sc1');
+  const cmd = document.getElementById('s1-cmd');
+  const out = document.getElementById('s1-out');
+  cmd.textContent=''; out.innerHTML='';
+
+  await s.moveTo(cmd, 400);
+  const c1 = 'int a = 10; String str = "Hello";';
+  for(const ch of c1){ cmd.textContent += ch; await sleep(40); }
+  await sleep(300);
+  out.innerHTML = '<span class="dim">a 在栈内存：直接存值 10</span><br><span class="dim">str 在栈内存：存的是堆内存的地址 (如 0x1a2b)</span><br><span class="dim">"Hello" 字符串对象在堆内存</span>';
+  await s.say('基本类型直接存值，引用类型存地址。这是 Java 内存模型的根本区别。');
+}
+
+/* 02 类与对象 */
+async function sc2(){
+  const s = stage('#sc2');
+  const cls = document.getElementById('s2-class');
+  const init = document.getElementById('s2-init');
+  const obj = document.getElementById('s2-obj');
+  const cmd = document.getElementById('s2-cmd');
+  const out = document.getElementById('s2-out');
+
+  [cls, init, obj].forEach(n=>n.classList.remove('active','done'));
+  cmd.textContent=''; out.innerHTML='';
+
+  await s.say('首先加载 User 类模板。');
+  await s.moveTo(cls, 500); cls.classList.add('active'); await sleep(600);
+  cls.classList.remove('active'); cls.classList.add('done');
+
+  await s.say('使用 new 关键字，在堆内存中开辟空间。');
+  await s.moveTo(init, 500); init.classList.add('active'); await sleep(600);
+  init.classList.remove('active'); init.classList.add('done');
+
+  await s.say('调用构造方法，完成初始化，返回对象引用。');
+  await s.moveTo(obj, 500); obj.classList.add('active'); await sleep(600);
+
+  await s.moveTo(cmd, 400);
+  const command = 'class User { String name; }\nUser u = new User();';
+  for(const ch of command){ cmd.textContent += ch; await sleep(25); }
+  await sleep(300);
+  out.innerHTML = '<span class="ok">u 指向了堆内存中的 User 对象</span>';
+  await s.say('类只是图纸，new 出来的对象才是真正占用内存的实体。');
+}
+
+/* 03 继承与多态 */
+async function sc3(){
+  const s = stage('#sc3');
+  const parent = document.getElementById('s3-parent');
+  const child = document.getElementById('s3-child');
+  const method = document.getElementById('s3-method');
+  const cmd = document.getElementById('s3-cmd');
+  const out = document.getElementById('s3-out');
+
+  [parent, child, method].forEach(n=>n.classList.remove('active','done'));
+  cmd.textContent=''; out.innerHTML='';
+
+  await s.say('声明一个父类引用 Animal a。');
+  await s.moveTo(parent, 500); parent.classList.add('active'); await sleep(600);
+  parent.classList.remove('active'); parent.classList.add('done');
+
+  await s.say('但它实际指向的是 new 出来的子类对象 Dog。');
+  await s.moveTo(child, 500); child.classList.add('active'); await sleep(600);
+  child.classList.remove('active'); child.classList.add('done');
+
+  await s.say('调用 a.speak() 时，JVM 动态绑定，执行 Dog 重写的方法。');
+  await s.moveTo(method, 500); method.classList.add('active'); await sleep(600);
+
+  await s.moveTo(cmd, 400);
+  const command = 'class Animal { void speak(){} }\nclass Dog extends Animal { void speak(){ print("Woof"); } }\nAnimal a = new Dog();\na.speak();';
+  for(const ch of command){ cmd.textContent += ch; await sleep(25); }
+  await sleep(300);
+  out.innerHTML = '<span class="ok">Woof</span>';
+  await s.say('编译看左边（父类），运行看右边（子类），这就是多态。');
+}
+
+/* 04 接口 */
+async function sc4(){
+  const s = stage('#sc4');
+  const intf = document.getElementById('s4-interface');
+  const impl = document.getElementById('s4-impl');
+  const doM = document.getElementById('s4-do');
+  const cmd = document.getElementById('s4-cmd');
+  const out = document.getElementById('s4-out');
+
+  [intf, impl, doM].forEach(n=>n.classList.remove('active','done'));
+  cmd.textContent=''; out.innerHTML='';
+
+  await s.say('定义接口 Flyable，约束必须具备 fly 的能力。');
+  await s.moveTo(intf, 500); intf.classList.add('active'); await sleep(600);
+  intf.classList.remove('active'); intf.classList.add('done');
+
+  await s.say('Bird 类 implements 实现了这个接口。');
+  await s.moveTo(impl, 500); impl.classList.add('active'); await sleep(600);
+  impl.classList.remove('active'); impl.classList.add('done');
+
+  await s.say('必须重写接口中定义的方法，否则编译报错。');
+  await s.moveTo(doM, 500); doM.classList.add('active'); await sleep(600);
+
+  await s.moveTo(cmd, 400);
+  const command = 'interface Flyable { void fly(); }\nclass Bird implements Flyable {\n    public void fly() { print("Flying"); }\n}';
+  for(const ch of command){ cmd.textContent += ch; await sleep(25); }
+  await sleep(300);
+  out.innerHTML = '<span class="ok">编译通过</span>';
+  await s.say('接口定义规范，实现类负责具体落地。这就是面向接口编程。');
+}
+
+/* 05 集合框架 */
+async function sc5(){
+  const s = stage('#sc5');
+  const add = document.getElementById('s5-add');
+  const grow = document.getElementById('s5-grow');
+  const finish = document.getElementById('s5-finish');
+  const cmd = document.getElementById('s5-cmd');
+  const out = document.getElementById('s5-out');
+
+  [add, grow, finish].forEach(n=>n.classList.remove('active','done'));
+  cmd.textContent=''; out.innerHTML='';
+
+  await s.say('向 ArrayList 添加元素，底层数组已经满了。');
+  await s.moveTo(add, 500); add.classList.add('active'); await sleep(600);
+  add.classList.remove('active'); add.classList.add('done');
+
+  await s.say('触发扩容机制：创建原长度 1.5 倍的新数组。');
+  await s.moveTo(grow, 500); grow.classList.add('active'); await sleep(600);
+  grow.classList.remove('active'); grow.classList.add('done');
+
+  await s.say('将老数据拷贝到新数组，并替换内部引用。');
+  await s.moveTo(finish, 500); finish.classList.add('active'); await sleep(600);
+
+  await s.moveTo(cmd, 400);
+  const command = 'List<String> list = new ArrayList<>();\nfor(int i=0; i<11; i++) list.add("A");';
+  for(const ch of command){ cmd.textContent += ch; await sleep(25); }
+  await sleep(300);
+  out.innerHTML = '<span class="ok">✔ 第 11 个元素添加成功，触发一次扩容</span>';
+  await s.say('ArrayList 本质是数组，查改快、增删慢，频繁插入大量数据时要注意扩容损耗。');
+}
+
+/* 06 异常 */
+async function sc6(){
+  const s = stage('#sc6');
+  const tryN = document.getElementById('s6-try');
+  const catchN = document.getElementById('s6-catch');
+  const finallyN = document.getElementById('s6-finally');
+  const cmd = document.getElementById('s6-cmd');
+  const out = document.getElementById('s6-out');
+
+  [tryN, catchN, finallyN].forEach(n=>n.classList.remove('active','done','fail'));
+  cmd.textContent=''; out.innerHTML='';
+
+  await s.say('try 代码块执行，抛出 ArithmeticException。');
+  await s.moveTo(tryN, 500); tryN.classList.add('active'); await sleep(600);
+  tryN.classList.remove('active'); tryN.classList.add('fail');
+
+  await s.say('catch 捕获异常，执行自定义的兜底逻辑。');
+  await s.moveTo(catchN, 500); catchN.classList.add('active'); await sleep(600);
+  catchN.classList.remove('active'); catchN.classList.add('done');
+
+  await s.say('无论是否发生异常，finally 块永远会执行。');
+  await s.moveTo(finallyN, 500); finallyN.classList.add('active'); await sleep(600);
+
+  await s.moveTo(cmd, 400);
+  const command = 'try {\n    int a = 1 / 0;\n} catch (ArithmeticException e) {\n    print("分母不能为0");\n} finally {\n    print("资源释放");\n}';
+  for(const ch of command){ cmd.textContent += ch; await sleep(20); }
+  await sleep(300);
+  out.innerHTML = '<span class="ok">分母不能为0</span><br><span class="ok">资源释放</span>';
+  await s.say('程序没有崩溃，并且保证了资源的绝对回收。');
+}
+
+/* 07 多线程 */
+async function sc7(){
+  const s = stage('#sc7');
+  const nNew = document.getElementById('s7-new');
+  const nReady = document.getElementById('s7-ready');
+  const nRun = document.getElementById('s7-run');
+  const cmd = document.getElementById('s7-cmd');
+  const out = document.getElementById('s7-out');
+
+  [nNew, nReady, nRun].forEach(n=>n.classList.remove('active','done'));
+  cmd.textContent=''; out.innerHTML='';
+
+  await s.say('new Thread() 创建后，线程处于 NEW 状态。');
+  await s.moveTo(nNew, 500); nNew.classList.add('active'); await sleep(600);
+  nNew.classList.remove('active'); nNew.classList.add('done');
+
+  await s.say('调用 start() 后，进入 RUNNABLE 就绪队列，等待 CPU 时间片。');
+  await s.moveTo(nReady, 500); nReady.classList.add('active'); await sleep(600);
+  nReady.classList.remove('active'); nReady.classList.add('done');
+
+  await s.say('获取到 CPU 资源，真正进入 RUNNING 状态执行代码。');
+  await s.moveTo(nRun, 500); nRun.classList.add('active'); await sleep(600);
+
+  await s.moveTo(cmd, 400);
+  const command = 'Thread t = new Thread(() -> {\n    System.out.println("Running");\n});\nt.start();';
+  for(const ch of command){ cmd.textContent += ch; await sleep(30); }
+  await sleep(300);
+  out.innerHTML = '<span class="ok">Running</span>';
+  await s.say('start() 是启动线程并进入就绪态，直接调用 run() 只是普通方法调用。');
+  nRun.classList.remove('active'); nRun.classList.add('done');
+}
+
+/* 08 JVM与GC */
+async function sc8(){
+  const s = stage('#sc8');
+  const heap = document.getElementById('s8-heap');
+  const mark = document.getElementById('s8-mark');
+  const clear = document.getElementById('s8-clear');
+  const cmd = document.getElementById('s8-cmd');
+  const out = document.getElementById('s8-out');
+
+  [heap, mark, clear].forEach(n=>n.classList.remove('active','done'));
+  cmd.textContent=''; out.innerHTML='';
+
+  await s.say('对象被创建后，存放在 JVM 的堆内存中。');
+  await s.moveTo(heap, 500); heap.classList.add('active'); await sleep(600);
+  heap.classList.remove('active'); heap.classList.add('done');
+
+  await s.say('当内存不足时触发 GC，使用可达性分析标记存活对象。');
+  await s.moveTo(mark, 500); mark.classList.add('active'); await sleep(600);
+  mark.classList.remove('active'); mark.classList.add('done');
+
+  await s.say('未被标记的“垃圾”对象将被清理回收，释放内存。');
+  await s.moveTo(clear, 500); clear.classList.add('active'); await sleep(600);
+
+  await s.moveTo(cmd, 400);
+  const command = 'byte[] b = new byte[1024 * 1024];\nb = null; // 失去引用\nSystem.gc();';
+  for(const ch of command){ cmd.textContent += ch; await sleep(30); }
+  await sleep(300);
+  out.innerHTML = '<span class="warn">[GC (System.gc()) 1M->0M (16M)]</span>';
+  await s.say('引用置为 null 后，对象就变成了不可达状态，等待被 GC 回收。');
+  clear.classList.remove('active'); clear.classList.add('done');
+}
+
+/* 09 Stream流 */
+async function sc9(){
+  const s = stage('#sc9');
+  const list = document.getElementById('s9-list');
+  const filter = document.getElementById('s9-filter');
+  const collect = document.getElementById('s9-collect');
+  const cmd = document.getElementById('s9-cmd');
+  const out = document.getElementById('s9-out');
+
+  [list, filter, collect].forEach(n=>n.classList.remove('active','done'));
+  cmd.textContent=''; out.innerHTML='';
+
+  await s.say('获取集合的流对象（Stream）。');
+  await s.moveTo(list, 500); list.classList.add('active'); await sleep(600);
+  list.classList.remove('active'); list.classList.add('done');
+
+  await s.say('中间操作 filter，过滤出我们需要的数据。');
+  await s.moveTo(filter, 500); filter.classList.add('active'); await sleep(600);
+  filter.classList.remove('active'); filter.classList.add('done');
+
+  await s.say('终端操作 collect，把结果重新收集为 List。');
+  await s.moveTo(collect, 500); collect.classList.add('active'); await sleep(600);
+
+  await s.moveTo(cmd, 400);
+  const command = 'List<String> res = list.stream()\n    .filter(s -> s.startsWith("A"))\n    .collect(Collectors.toList());';
+  for(const ch of command){ cmd.textContent += ch; await sleep(25); }
+  await sleep(300);
+  out.innerHTML = '<span class="ok">[Alice, Alex]</span>';
+  await s.say('Stream 像流水线一样处理数据，代码极其简洁，且不会修改原集合。');
+}
+
+const scenes = {sc1,sc2,sc3,sc4,sc5,sc6,sc7,sc8,sc9};
+const running = {};
+function run(id){
+  if(running[id]) return;
+  running[id] = true;
+  scenes[id]().catch(err=>{
+    console.error('scene error', id, err);
+  }).finally(()=>{ running[id] = false; });
+}
+document.querySelectorAll('.replay').forEach(btn=>{
+  btn.addEventListener('click', ()=> run(btn.dataset.sc));
+});
+if('IntersectionObserver' in window){
+  const played = new Set();
+  const io = new IntersectionObserver(entries=>{
+    entries.forEach(e=>{
+      if(e.isIntersecting && !played.has(e.target.id)){
+        played.add(e.target.id);
+        setTimeout(()=>run(e.target.id), 350);
+      }
+    });
+  },{threshold:0.35});
+  Object.keys(scenes).forEach(id=>{
+    const el = document.getElementById(id);
+    if(el) io.observe(el);
+  });
+}
+
+const revealEls = document.querySelectorAll('.reveal');
+if('IntersectionObserver' in window){
+  const rio = new IntersectionObserver(entries=>{
+    entries.forEach(e=>{
+      if(e.isIntersecting){ e.target.classList.add('vis'); rio.unobserve(e.target); }
+    });
+  },{threshold:0.08});
+  revealEls.forEach(el=>rio.observe(el));
+} else {
+  revealEls.forEach(el=>el.classList.add('vis'));
+}
+
+const progress = document.getElementById('progress');
+window.addEventListener('scroll', ()=>{
+  const h = document.documentElement.scrollHeight - window.innerHeight;
+  const p = h > 0 ? (window.scrollY / h) * 100 : 0;
+  progress.style.width = p + '%';
+}, {passive:true});
+
+})();
+</script>
+</body>
+</html>

@@ -55,6 +55,54 @@ body{
 .nav-links{display:flex;gap:4px;flex-wrap:wrap}
 .nav-links a{color:var(--muted);font-size:13px;padding:5px 11px;border-radius:8px;text-decoration:none;transition:.25s;white-space:nowrap}
 .nav-links a:hover{color:#fff;background:rgba(34,211,238,.1)}
+/* 补充这段按钮的 CSS 样式 */
+/* 替换原来的 .btn-back 样式 */
+.btn-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  text-decoration: none;
+  padding: 6px 10px;
+  border: none;          /* 去掉边框 */
+  background: transparent; /* 去掉背景 */
+  cursor: pointer;
+  margin-left: 500px;
+  transition: all .3s cubic-bezier(.4,0,.2,1);
+}
+
+/* 让左侧箭头图标保持青色 */
+.btn-back svg {
+  width: 16px;
+  height: 16px;
+  color: var(--cyan);
+  transition: transform .3s;
+}
+
+/* 让“返回”文字应用和左侧 Logo 一模一样的渐变色 */
+.btn-back span {
+  font-size: 13px;
+  font-weight: 900;
+  letter-spacing: -.01em;
+  background: linear-gradient(90deg, var(--cyan), var(--purple), var(--pink));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+/* 悬停时的动效：箭头左移并发光 */
+.btn-back:hover {
+  background: transparent;
+  box-shadow: none;
+}
+.btn-back:hover svg {
+  transform: translateX(-4px);
+  filter: drop-shadow(0 0 6px rgba(34, 211, 238, 0.6));
+}
+/* 移动端适配：屏幕小的时候只留图标 */
+@media(max-width:820px){
+  .btn-back span { display: none; }
+  .btn-back { padding: 6px 8px; }
+}
 /* Hero */
 .hero{max-width:1180px;margin:0 auto;padding:70px 24px 46px;text-align:center;position:relative}
 .hero .badge{display:inline-block;font-size:12px;letter-spacing:.14em;text-transform:uppercase;
@@ -198,6 +246,13 @@ footer{border-top:1px solid var(--border);padding:30px 24px 60px;text-align:cent
       <a href="#ch-high">高级篇</a>
       <a href="#ch-expert">底层与并发</a>
     </div>
+
+    <a href="javascript:history.back()" class="btn-back" title="返回上一级">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <polyline points="15 18 9 12 15 6"></polyline>
+      </svg>
+      <span>返回</span>
+    </a>
   </div>
 </nav>
 
@@ -625,14 +680,14 @@ async function sc2(){
   const nB = document.getElementById('s2-b');
   const cmd = document.getElementById('s2-cmd');
   const out = document.getElementById('s2-out');
-  
+
   [nL, nE, nG, nB].forEach(n=>n.classList.remove('active','done'));
   cmd.textContent=''; out.innerHTML='';
 
   await s.say('找变量时，先看函数内部（Local）。');
   await s.moveTo(nL, 500); nL.classList.add('active'); await sleep(600);
   nL.classList.remove('active'); nL.classList.add('done');
-  
+
   await s.say('如果没有，再去外层嵌套函数找（Enclosing）。');
   await s.moveTo(nE, 500); nE.classList.add('active'); await sleep(600);
   nE.classList.remove('active'); nE.classList.add('done');
@@ -683,7 +738,7 @@ async function sc4(){
   const resume = document.getElementById('s4-resume');
   const cmd = document.getElementById('s4-cmd');
   const out = document.getElementById('s4-out');
-  
+
   [start, yld, resume].forEach(n=>n.classList.remove('active','done'));
   cmd.textContent=''; out.innerHTML='';
 
@@ -714,7 +769,7 @@ async function sc5(){
   const keep = document.getElementById('s5-keep');
   const cmd = document.getElementById('s5-cmd');
   const out = document.getElementById('s5-out');
-  
+
   [outer, inner, keep].forEach(n=>n.classList.remove('active','done'));
   cmd.textContent=''; out.innerHTML='';
 
@@ -745,7 +800,7 @@ async function sc6(){
   const newF = document.getElementById('s6-new');
   const cmd = document.getElementById('s6-cmd');
   const out = document.getElementById('s6-out');
-  
+
   [origin, deco, newF].forEach(n=>n.classList.remove('active','done'));
   cmd.textContent=''; out.innerHTML='';
 
@@ -776,7 +831,7 @@ async function sc7(){
   const get = document.getElementById('s7-get');
   const cmd = document.getElementById('s7-cmd');
   const out = document.getElementById('s7-out');
-  
+
   [obj, len, get].forEach(n=>n.classList.remove('active','done'));
   cmd.textContent=''; out.innerHTML='';
 
@@ -807,7 +862,7 @@ async function sc8(){
   const exit = document.getElementById('s8-exit');
   const cmd = document.getElementById('s8-cmd');
   const out = document.getElementById('s8-out');
-  
+
   [w, block, exit].forEach(n=>n.classList.remove('active','done','fail'));
   cmd.textContent=''; out.innerHTML='';
 
@@ -838,7 +893,7 @@ async function sc9(){
   const deep = document.getElementById('s9-deep');
   const cmd = document.getElementById('s9-cmd');
   const out = document.getElementById('s9-out');
-  
+
   [origin, shallow, deep].forEach(n=>n.classList.remove('active','done'));
   cmd.textContent=''; out.innerHTML='';
 
@@ -869,13 +924,13 @@ async function sc10(){
   const gil = document.getElementById('s10-gil');
   const cmd = document.getElementById('s10-cmd');
   const out = document.getElementById('s10-out');
-  
+
   [t1, t2].forEach(n=>n.classList.remove('active','done','fail'));
   cmd.textContent=''; out.innerHTML='';
 
   await s.say('线程 1 抢占到全局解释器锁 GIL。');
   await s.moveTo(t1, 500); t1.classList.add('active'); await sleep(600);
-  
+
   await s.say('此时线程 2 也想执行，但它必须等待锁释放。');
   await s.moveTo(t2, 500); t2.classList.add('active'); t1.classList.remove('active'); t1.classList.add('done'); await sleep(600);
   t2.classList.remove('active'); t2.classList.add('fail'); // 等待失败状态
@@ -899,7 +954,7 @@ async function sc11(){
   const p2 = document.getElementById('s11-p2');
   const cmd = document.getElementById('s11-cmd');
   const out = document.getElementById('s11-out');
-  
+
   [main, p1, p2].forEach(n=>n.classList.remove('active','done'));
   cmd.textContent=''; out.innerHTML='';
 
@@ -931,13 +986,13 @@ async function sc12(){
   const loop = document.getElementById('s12-loop');
   const cmd = document.getElementById('s12-cmd');
   const out = document.getElementById('s12-out');
-  
+
   [task1, task2].forEach(n=>n.classList.remove('active','done'));
   cmd.textContent=''; out.innerHTML='';
 
   await s.say('协程 A 遇到网络请求，发起 await，交出控制权。');
   await s.moveTo(task1, 500); task1.classList.add('active'); await sleep(600);
-  task1.classList.remove('active'); task1.classList.add('done'); 
+  task1.classList.remove('active'); task1.classList.add('done');
 
   await s.say('事件循环毫不迟疑，立刻切换去执行协程 B。');
   await s.moveTo(task2, 500); task2.classList.add('active'); await sleep(600);
