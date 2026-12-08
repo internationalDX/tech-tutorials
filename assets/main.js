@@ -5,22 +5,33 @@ const MODULES = [
     title: "JMeter 性能测试",
     desc: "从脚本录制、参数化、断言到分布式压测与报告分析，系统掌握性能测试全流程。",
     path: "./jmeter/",
-    tags: ["性能测试", "压测", "JMeter"]
+    tags: ["性能测试", "压测", "JMeter"],
+    accent: "#00f0ff"          // 青
+  },
+  {
+    icon: "🐍",
+    title: "Python 编程语言",
+    desc: "从语法基础、数据结构到函数与面向对象，再到虚拟环境、依赖管理与实战项目，系统掌握 Python 开发。",
+    path: "./python/",
+    tags: ["编程基础", "自动化", "数据分析"],
+    accent: "#4f9cf9"          // 蓝
+  },
+  {
+    icon: "☕",
+    title: "Java 编程语言",
+    desc: "从语法基础、面向对象到集合与泛型，再到多线程、JVM 调优与 Spring 生态实战，系统掌握 Java 开发。",
+    path: "./java/",
+    tags: ["编程基础", "后端开发", "JVM"],
+    accent: "#f89820"          // 橙
   },
   {
     icon: "🐳",
     title: "Docker 容器技术",
     desc: "镜像构建、容器编排、网络与数据卷，从入门到 Compose 实战的容器化指南。",
     path: "./docker/",
-    tags: ["容器", "DevOps", "Compose"]
-  },
-  {
-  icon: "🐍",
-  title: "Python 编程语言",
-  desc: "从语法基础、数据结构到函数与面向对象，再到虚拟环境、依赖管理与实战项目，系统掌握 Python 开发。",
-  path: "./python/",
-  tags: ["编程基础", "自动化", "数据分析"]
-}
+    tags: ["容器", "DevOps", "Compose"],
+    accent: "#2496ed"          // Docker 蓝
+  }
 ];
 
 /* ========== 规划中的模块 ========== */
@@ -32,11 +43,12 @@ const PLANNED = [
 ];
 
 /* ========== 渲染模块卡片 ========== */
+/* ========== 渲染模块卡片 ========== */
 function renderModules() {
   const grid = document.getElementById("grid");
   if (!grid) return;
   grid.innerHTML = MODULES.map(m => `
-    <a class="card" href="${m.path}">
+    <a class="card" href="${m.path}" style="--accent:${m.accent || "var(--cyan)"}">
       <span class="card-arrow">→</span>
       <div class="card-icon">${m.icon}</div>
       <h3>${m.title}</h3>

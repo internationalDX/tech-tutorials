@@ -258,3 +258,53 @@ footer{
   .grid{grid-template-columns:1fr}
   footer{flex-direction:column;align-items:flex-start}
 }
+/* ============================================================
+   模块主题色适配 —— 让每张卡片跟随自己的 --accent
+   ============================================================ */
+
+/* 卡片边框与悬停光晕 */
+.card {
+  border-color: color-mix(in srgb, var(--accent) 20%, rgba(0,240,255,.18));
+}
+.card:hover {
+  border-color: var(--accent);
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--accent) 35%, transparent),
+    0 18px 50px -20px color-mix(in srgb, var(--accent) 55%, transparent);
+}
+
+/* 卡片顶部主题色装饰线（用 ::after，避开已有的扫光 ::before） */
+.card::after {
+  content: "";
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  height: 2px;
+  background: linear-gradient(90deg, var(--accent), transparent 75%);
+  opacity: .75;
+  pointer-events: none;
+}
+.card.soon::after { display: none; }
+
+/* 图标辉光跟随主题色 */
+.card-icon {
+  filter: drop-shadow(0 0 10px color-mix(in srgb, var(--accent) 60%, transparent));
+}
+
+/* 标题在 hover 时轻微染色 */
+.card:hover h3 {
+  color: var(--accent);
+  text-shadow: 0 0 14px color-mix(in srgb, var(--accent) 55%, transparent);
+}
+
+/* 标签描边与文字跟随主题色 */
+.card-tags span {
+  border-color: color-mix(in srgb, var(--accent) 30%, transparent);
+  color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 6%, transparent);
+}
+
+/* 箭头跟随主题色 */
+.card-arrow { color: var(--accent); }
+
+/* 规划中卡片保持中性灰，不受主题色影响 */
+.card.soon { --accent: #5b6b85; }
