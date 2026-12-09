@@ -1,5 +1,5 @@
-/* ========== 教学模块数据：以后加新内容只改这里 ========== */
-const MODULES = [
+/* ========== 兜底模块列表：自动收录失败时使用 ========== */
+const FALLBACK_MODULES = [
   {
     icon: "⚡",
     title: "JMeter 性能测试",
@@ -34,42 +34,57 @@ const MODULES = [
   }
 ];
 
-/* ========== 规划中的模块 ========== */
+/* ========== 规划中的模块（目录上线后自动从列表中移除） ========== */
 const PLANNED = [
-  { icon: "☸️", title: "Kubernetes", desc: "集群编排与生产实践" },
-  { icon: "🐧", title: "Linux 运维", desc: "命令、权限与服务管理" },
-  { icon: "🗄️", title: "MySQL", desc: "索引、事务与性能调优" },
-  { icon: "🔁", title: "CI/CD", desc: "流水线设计与自动化发布" }
+  { icon: "☸️", title: "Kubernetes", desc: "集群编排与生产实践", dir: "kubernetes" },
+  { icon: "🐧", title: "Linux 运维", desc: "命令、权限与服务管理", dir: "linux" },
+  { icon: "🗄️", title: "MySQL", desc: "索引、事务与性能调优", dir: "mysql" },
+  { icon: "🔁", title: "CI/CD", desc: "流水线设计与自动化发布", dir: "cicd" }
 ];
 
+function escapeHtml(s) {
+  return String(s == null ? "" : s)
+    .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+}
+
 /* ========== 渲染模块卡片 ========== */
-/* ========== 渲染模块卡片 ========== */
-function renderModules() {
+function renderModules(modules) {
   const grid = document.getElementById("grid");
   if (!grid) return;
-  grid.innerHTML = MODULES.map(m => `
-    <a class="card" href="${m.path}" style="--accent:${m.accent || "var(--cyan)"}">
+  const list = modules && modules.length ? modules : FALLBACK_MODULES;
+  grid.innerHTML = list.map(m => `
+    <a class="card" href="${escapeHtml(m.path)}" style="--accent:${escapeHtml(m.accent || "var(--cyan)")}">
       <span class="card-arrow">→</span>
-      <div class="card-icon">${m.icon}</div>
-      <h3>${m.title}</h3>
-      <p>${m.desc}</p>
-      <div class="card-tags">${m.tags.map(t => `<span>${t}</span>`).join("")}</div>
+      <div class="card-icon">${escapeHtml(m.icon)}</div>
+      <h3>${escapeHtml(m.title)}</h3>
+      <p>${escapeHtml(m.desc)}</p>
+      <div class="card-tags">${(m.tags || []).map(t => `<span>${escapeHtml(t)}</span>`).join("")}</div>
     </a>
   `).join("");
 
   const countEl = document.getElementById("moduleCount");
-  if (countEl) countEl.textContent = String(MODULES.length).padStart(2, "0");
+  if (countEl) countEl.textContent = String(list.length).padStart(2, "0");
 }
 
 /* ========== 渲染规划卡片 ========== */
-function renderPlanned() {
+function renderPlanned(modules) {
   const el = document.getElementById("planned");
   if (!el) return;
-  el.innerHTML = PLANNED.map(p => `
+  const existing = new Set();
+  (modules || []).forEach(m => {
+    existing.add(String(m.dir || "").toLowerCase());
+    existing.add(String(m.title || "").toLowerCase().replace(/\s+/g, ""));
+  });
+  const list = PLANNED.filter(p =>
+    !existing.has(String(p.dir || "").toLowerCase()) &&
+    !existing.has(String(p.title || "").toLowerCase().replace(/\s+/g, ""))
+  );
+  el.innerHTML = list.map(p => `
     <div class="card soon">
-      <div class="card-icon">${p.icon}</div>
-      <h3>${p.title}</h3>
-      <p>${p.desc}</p>
+      <div class="card-icon">${escapeHtml(p.icon)}</div>
+      <h3>${escapeHtml(p.title)}</h3>
+      <p>${escapeHtml(p.desc)}</p>
       <div class="card-tags"><span>COMING SOON</span></div>
     </div>
   `).join("");
@@ -157,12 +172,26 @@ function initStars() {
   draw();
 }
 
+/* ========== 自动收录：从仓库目录生成模块列表 ========== */
+function discoverModules() {
+  if (!window.TECHDOCS) return;
+  TECHDOCS.loadModules(mods => {
+    if (mods && mods.length) {
+      renderModules(mods);
+      renderPlanned(mods);
+    }
+  }).catch(err => {
+    console.warn("[TECHDOCS] 自动收录失败，使用内置模块列表：", err);
+  });
+}
+
 /* ========== 启动 ========== */
 document.addEventListener("DOMContentLoaded", () => {
-  renderModules();
-  renderPlanned();
+  renderModules(FALLBACK_MODULES);
+  renderPlanned([]);
   startClock();
   fillMeta();
   initCursorGlow();
   initStars();
+  discoverModules();
 });
