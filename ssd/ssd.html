@@ -1,0 +1,754 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SSD 测试完全入门 · 从跑分到深度压测</title>
+<style>
+:root{
+  --bg:#05060f;
+  --panel:rgba(15,23,42,.72);
+  --border:rgba(148,163,184,.18);
+  --text:#e2e8f0;
+  --muted:#94a3b8;
+  --cyan:#22d3ee;
+  --purple:#a78bfa;
+  --pink:#f472b6;
+  --green:#4ade80;
+  --amber:#fbbf24;
+  --red:#fb7185;
+  --mono:"JetBrains Mono",Consolas,Monaco,"SFMono-Regular",monospace;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Microsoft YaHei","PingFang SC",sans-serif;line-height:1.8;font-size:15.5px;overflow-x:hidden}
+.bg-grid{position:fixed;inset:0;z-index:-3;pointer-events:none;background-image:linear-gradient(rgba(34,211,238,.045) 1px,transparent 1px),linear-gradient(90deg,rgba(34,211,238,.045) 1px,transparent 1px);background-size:44px 44px;mask-image:radial-gradient(ellipse 80% 60% at 50% 0%,#000 30%,transparent 90%)}
+.bg-glow{position:fixed;inset:0;z-index:-2;pointer-events:none;overflow:hidden}
+.bg-glow::before,.bg-glow::after{content:"";position:absolute;border-radius:50%;filter:blur(120px);opacity:.35}
+.bg-glow::before{width:620px;height:620px;background:#22d3ee;top:-260px;left:-160px;animation:drift1 18s ease-in-out infinite}
+.bg-glow::after{width:560px;height:560px;background:#a78bfa;top:30%;right:-200px;animation:drift2 22s ease-in-out infinite}
+@keyframes drift1{50%{transform:translate(120px,80px) scale(1.15)}}
+@keyframes drift2{50%{transform:translate(-100px,120px) scale(1.1)}}
+.progress{position:fixed;top:0;left:0;height:3px;z-index:200;width:0;background:linear-gradient(90deg,var(--cyan),var(--purple),var(--pink));box-shadow:0 0 14px rgba(34,211,238,.7);transition:width .1s linear}
+.topnav{position:sticky;top:0;z-index:150;backdrop-filter:blur(18px);background:rgba(5,6,15,.78);border-bottom:1px solid var(--border)}
+.topnav-inner{max-width:1180px;margin:0 auto;padding:12px 24px;display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.brand{font-weight:900;font-size:16px;letter-spacing:-.01em;background:linear-gradient(90deg,var(--cyan),var(--purple),var(--pink));-webkit-background-clip:text;background-clip:text;color:transparent;white-space:nowrap}
+.nav-links{display:flex;gap:4px;flex-wrap:wrap;margin-left:auto}
+.nav-links a{color:var(--muted);font-size:13px;padding:5px 11px;border-radius:8px;text-decoration:none;transition:.25s;white-space:nowrap}
+.nav-links a:hover{color:#fff;background:rgba(34,211,238,.1)}
+.btn-back{display:inline-flex;align-items:center;gap:6px;text-decoration:none;padding:6px 10px;border:none;background:transparent;cursor:pointer;margin-left:10px;transition:all .3s cubic-bezier(.4,0,.2,1)}
+.btn-back svg{width:16px;height:16px;color:var(--cyan);transition:transform .3s}
+.btn-back span{font-size:13px;font-weight:900;letter-spacing:-.01em;background:linear-gradient(90deg,var(--cyan),var(--purple),var(--pink));-webkit-background-clip:text;background-clip:text;color:transparent}
+.btn-back:hover svg{transform:translateX(-4px);filter:drop-shadow(0 0 6px rgba(34,211,238,.6))}
+.hero{max-width:1180px;margin:0 auto;padding:70px 24px 46px;text-align:center;position:relative}
+.hero .badge{display:inline-block;font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--cyan);border:1px solid rgba(34,211,238,.35);padding:5px 15px;border-radius:999px;background:rgba(34,211,238,.06);margin-bottom:22px;box-shadow:0 0 24px rgba(34,211,238,.15)}
+.hero h1{font-size:clamp(32px,5.4vw,62px);line-height:1.08;margin:0 0 20px;font-weight:900;letter-spacing:-.03em;background:linear-gradient(100deg,#fff 10%,var(--cyan) 35%,var(--purple) 62%,var(--pink) 90%);background-size:220% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:shine 7s linear infinite}
+@keyframes shine{to{background-position:220% 0}}
+.hero p{max-width:720px;margin:0 auto;color:var(--muted);font-size:16.5px}
+.hero .stats{display:flex;justify-content:center;gap:34px;margin-top:34px;flex-wrap:wrap}
+.stat{text-align:center}
+.stat b{display:block;font-size:28px;font-family:var(--mono);font-weight:800;background:linear-gradient(90deg,var(--cyan),var(--purple));-webkit-background-clip:text;background-clip:text;color:transparent}
+.stat span{font-size:12px;color:var(--muted)}
+.wrap{max-width:1180px;margin:0 auto;padding:0 24px 120px}
+.chapter{margin-bottom:70px}
+.chapter-head{display:flex;align-items:center;gap:14px;margin-bottom:10px}
+.chapter-tag{font-size:11px;font-weight:800;letter-spacing:.16em;text-transform:uppercase;padding:4px 12px;border-radius:6px;font-family:var(--mono)}
+.chapter[data-level="basic"] .chapter-tag{background:rgba(74,222,128,.12);color:var(--green);border:1px solid rgba(74,222,128,.3)}
+.chapter[data-level="mid"] .chapter-tag{background:rgba(34,211,238,.12);color:var(--cyan);border:1px solid rgba(34,211,238,.3)}
+.chapter[data-level="high"] .chapter-tag{background:rgba(167,139,250,.12);color:var(--purple);border:1px solid rgba(167,139,250,.3)}
+.chapter[data-level="expert"] .chapter-tag{background:rgba(244,114,182,.12);color:var(--pink);border:1px solid rgba(244,114,182,.3)}
+.chapter h2{font-size:28px;margin:0;font-weight:900;letter-spacing:-.02em;color:#fff}
+.chapter-sub{color:var(--muted);font-size:14px;margin:4px 0 28px 2px}
+.lesson{background:var(--panel);border:1px solid var(--border);border-radius:16px;padding:26px 28px;margin-bottom:26px;backdrop-filter:blur(12px);transition:border-color .3s,box-shadow .3s}
+.lesson:hover{border-color:rgba(34,211,238,.25);box-shadow:0 8px 40px rgba(34,211,238,.06)}
+.lesson h3{font-size:21px;margin:0 0 6px;color:#fff;font-weight:800;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.lesson h3 .no{font-family:var(--mono);font-size:13px;font-weight:700;background:linear-gradient(135deg,var(--cyan),var(--purple));color:#020617;padding:2px 9px;border-radius:6px}
+.lesson .lead{color:var(--muted);font-size:14px;margin:0 0 18px}
+.lesson p{margin:10px 0}
+.lesson ul,.lesson ol{padding-left:22px;margin:10px 0}
+.lesson li{margin:6px 0}
+.lesson table{width:100%;border-collapse:collapse;margin:14px 0;font-size:13.5px}
+.lesson th,.lesson td{border:1px solid var(--border);padding:9px 12px;text-align:left;vertical-align:top}
+.lesson th{background:rgba(30,41,59,.7);color:#f1f5f9;font-weight:700}
+.lesson tr:nth-child(even) td{background:rgba(30,41,59,.3)}
+.callout{border-radius:10px;padding:13px 16px;margin:16px 0;font-size:14px;border:1px solid}
+.callout b{display:block;margin-bottom:3px}
+.callout.tip{background:rgba(74,222,128,.06);border-color:rgba(74,222,128,.25)}.callout.tip b{color:var(--green)}
+.callout.warn{background:rgba(251,191,36,.06);border-color:rgba(251,191,36,.25)}.callout.warn b{color:var(--amber)}
+.callout.danger{background:rgba(251,113,133,.06);border-color:rgba(251,113,133,.25)}.callout.danger b{color:var(--red)}
+.scene{margin:20px 0;border-radius:14px;overflow:hidden;position:relative;border:1px solid rgba(34,211,238,.22);background:linear-gradient(180deg,rgba(8,15,30,.95),rgba(5,8,18,.98));box-shadow:0 0 0 1px rgba(34,211,238,.05),0 10px 50px rgba(34,211,238,.08)}
+.scene-top{display:flex;align-items:center;gap:8px;padding:10px 16px;background:rgba(15,23,42,.9);border-bottom:1px solid var(--border);font-size:12px}
+.scene-top .dot{width:10px;height:10px;border-radius:50%}
+.dot.r{background:#ef4444}.dot.y{background:#eab308}.dot.g{background:#22c55e}
+.scene-top .st{font-family:var(--mono);font-size:11.5px;color:var(--cyan);margin-left:8px}
+.scene-top .lv{margin-left:auto;font-size:10px;letter-spacing:.1em;text-transform:uppercase;padding:2px 8px;border-radius:5px;font-weight:700}
+.lv.b{background:rgba(74,222,128,.12);color:var(--green)}.lv.m{background:rgba(34,211,238,.12);color:var(--cyan)}.lv.h{background:rgba(167,139,250,.12);color:var(--purple)}.lv.e{background:rgba(244,114,182,.12);color:var(--pink)}
+.stage{position:relative;padding:22px 24px 80px;min-height:280px;overflow:hidden}
+.stage::before{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(circle at 50% 0%,rgba(34,211,238,.06),transparent 60%)}
+.subtitle{position:absolute;left:24px;right:24px;bottom:16px;font-size:13px;color:#bae6fd;background:rgba(8,15,30,.92);border:1px solid rgba(34,211,238,.25);border-radius:8px;padding:8px 14px;min-height:36px;display:flex;align-items:center;gap:8px;box-shadow:0 0 20px rgba(34,211,238,.1);z-index:10}
+.subtitle::before{content:"▶";color:var(--cyan);font-size:10px}
+.scene-foot{display:flex;align-items:center;gap:12px;padding:10px 16px;background:rgba(15,23,42,.6);border-top:1px solid var(--border)}
+.replay{background:linear-gradient(135deg,rgba(34,211,238,.18),rgba(167,139,250,.18));border:1px solid rgba(34,211,238,.4);color:var(--cyan);padding:6px 16px;border-radius:8px;font-size:12.5px;font-weight:700;cursor:pointer;transition:.25s;font-family:inherit}
+.replay:hover{background:rgba(34,211,238,.28);box-shadow:0 0 20px rgba(34,211,238,.3);transform:translateY(-1px)}
+.hint{font-size:11.5px;color:#64748b}
+.cursor{position:absolute;left:0;top:0;width:22px;height:22px;z-index:50;pointer-events:none;transform:translate(-100px,-100px);transition:transform .7s cubic-bezier(.4,0,.2,1);filter:drop-shadow(0 0 6px rgba(34,211,238,.9))}
+.cursor svg{display:block}
+.term{background:#020617;border:1px solid rgba(94,124,180,.3);border-radius:10px;padding:16px 18px;font-family:var(--mono);font-size:12.5px;line-height:1.9;color:#94a3b8;min-height:170px;position:relative}
+.term .pr{color:var(--green)}.term .cmd{color:#e2e8f0}.term .ok{color:var(--green)}.term .warn{color:var(--amber)}.term .dim{color:#64748b}
+.nodes{display:flex;align-items:center;justify-content:center;gap:0;flex-wrap:wrap;padding:10px 0}
+.node{padding:9px 16px;border-radius:9px;font-size:12px;font-weight:600;border:1px solid rgba(94,124,180,.4);background:rgba(15,23,42,.9);color:#cbd5e1;transition:.35s;text-align:center;line-height:1.3}
+.node small{display:block;font-size:9.5px;font-weight:400;color:#64748b}
+.node.active{border-color:var(--cyan);color:#fff;box-shadow:0 0 24px rgba(34,211,238,.4);transform:scale(1.05)}
+.node.done{border-color:rgba(74,222,128,.6);color:var(--green)}
+.node.fail{border-color:rgba(251,113,133,.6);color:var(--red)}
+.arrow{color:#475569;padding:0 7px;font-size:14px}
+.reveal{opacity:0;transform:translateY(24px);transition:opacity .7s,transform .7s}
+.reveal.vis{opacity:1;transform:none}
+footer{border-top:1px solid var(--border);padding:30px 24px 60px;text-align:center;color:#475569;font-size:12.5px;max-width:1180px;margin:0 auto}
+@media(max-width:820px){.wrap{padding:0 14px 80px}.hero{padding:44px 16px 30px}.lesson{padding:20px 16px}.stage{padding:16px 12px 80px}.subtitle{position:static;margin-top:14px;left:auto;right:auto;bottom:auto}.topnav-inner{padding:10px 14px}.btn-back span{display:none}.btn-back{padding:6px 8px}}
+@media(prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;transition-duration:.01ms!important}}
+</style>
+</head>
+<body>
+
+<div class="bg-grid"></div><div class="bg-glow"></div><div class="progress" id="progress"></div>
+
+<nav class="topnav">
+  <div class="topnav-inner">
+    <span class="brand">💾 SSD 测试完全入门</span>
+    <div class="nav-links">
+      <a href="#ch-basic">指标与工具</a>
+      <a href="#ch-mid">规范操作</a>
+      <a href="#ch-high">深度验证</a>
+      <a href="#ch-expert">避坑指南</a>
+    </div>
+    <a href="javascript:history.back()" class="btn-back" title="返回上一级">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"></polyline></svg>
+      <span>返回</span>
+    </a>
+  </div>
+</nav>
+
+<header class="hero">
+  <div class="badge">Zero to Confident · SSD Benchmarking</div>
+  <h1>SSD 测试完全入门</h1>
+  <p>从“跑分看懂数字”到“动手做深度压测”。无论你是新盘验收、排查掉速，还是想验证稳定性，这份教程都用动画把每一步讲清楚。</p>
+  <div class="stats">
+    <div class="stat"><b>9</b><span>核心场景动画</span></div>
+    <div class="stat"><b>4</b><span>能力阶梯</span></div>
+    <div class="stat"><b>100%</b><span>面向小白设计</span></div>
+  </div>
+</header>
+
+<div class="wrap">
+
+<!-- ================= 第一部分：指标与工具 ================= -->
+<section class="chapter" id="ch-basic" data-level="basic">
+  <div class="chapter-head reveal"><span class="chapter-tag">LEVEL 01</span><h2>指标与工具 · 先看懂再动手</h2></div>
+  <p class="chapter-sub reveal">目标：理解顺序读写、4K随机IOPS、延迟、队列深度分别代表什么，并认识三件套工具：CrystalDiskMark（跑分）、AS SSD（4K与对齐）、CrystalDiskInfo（健康）。</p>
+
+  <!-- 01 -->
+  <article class="lesson reveal">
+    <h3><span class="no">01</span>顺序读写 vs 4K随机读写：两个世界</h3>
+    <p class="lead">厂商宣传的“7000MB/s”是顺序读写，模拟的是拷贝大文件的场景。但你日常开机、开软件、加载网页，用的是<strong>4K随机读写</strong>——在盘的不同位置读写小块数据。4K性能差，顺序读写再高也会“顿挫”[reference:1]。</p>
+    <table>
+      <thead><tr><th>指标</th><th>单位</th><th>代表什么</th><th>什么场景重要</th></tr></thead>
+      <tbody>
+        <tr><td><strong>顺序读写</strong></td><td>MB/s</td><td>连续大块数据传输的带宽</td><td>拷贝电影、游戏加载大文件</td></tr>
+        <tr><td><strong>4K随机读写</strong></td><td>MB/s 或 IOPS</td><td>小块数据在随机位置的响应能力</td><td>系统启动、软件打开、数据库</td></tr>
+        <tr><td><strong>IOPS</strong></td><td>次/秒</td><td>每秒完成的读写操作次数</td><td>高并发场景（数据库、服务器）</td></tr>
+        <tr><td><strong>延迟</strong></td><td>ms / μs</td><td>一次读写从发出到完成的耗时</td><td>对响应敏感的应用</td></tr>
+      </tbody>
+    </table>
+    <div class="callout tip"><b>小白记住一句话</b>顺序读写看“搬大件快不快”，4K随机读写看“找小东西灵不灵”。系统盘的流畅度，主要看 4K 随机读。</div>
+    <div class="scene" id="sc1">
+      <div class="scene-top"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span class="st">scene_01.metrics</span><span class="lv b">基础</span></div>
+      <div class="stage">
+        <div class="nodes" style="margin-bottom:16px">
+          <div class="node" id="s1-seq">顺序读写<small>搬大件 · MB/s</small></div>
+          <span class="arrow">vs</span>
+          <div class="node" id="s1-rand">4K随机读写<small>找小东西 · IOPS</small></div>
+        </div>
+        <div class="term" id="s1-term">
+          <span class="pr">>>></span> <span class="cmd" id="s1-cmd"></span><span id="s1-caret" style="color:var(--cyan)">▌</span>
+          <div id="s1-out" style="margin-top:10px"></div>
+        </div>
+        <div class="cursor" id="s1-cursor"><svg width="22" height="22" viewBox="0 0 24 24"><path d="M4 2 L4 19 L9.5 13.5 L12.5 20 L15.5 18.5 L12.5 12 L19.5 12 Z" fill="#fff" stroke="#0f172a" stroke-width="1.2"/></svg></div>
+        <div class="subtitle" id="s1-sub">准备开始…</div>
+      </div>
+      <div class="scene-foot"><button class="replay" data-sc="sc1">▶ 重播演示</button></div>
+    </div>
+  </article>
+
+  <!-- 02 -->
+  <article class="lesson reveal">
+    <h3><span class="no">02</span>CrystalDiskMark：一键跑分，先看个大概</h3>
+    <p class="lead">这是最常用的 SSD 跑分工具，界面直观，一键就能跑出顺序和 4K 的读写成绩。关键行是 <strong>SEQ1M</strong>（顺序）和 <strong>RND4K</strong>（4K随机）。RND4K 下面又分 <strong>Q1T1</strong>（单队列单线程，模拟日常轻负载）和 <strong>Q32T1</strong>（高并发，模拟重负载）[reference:2]。</p>
+    <ul>
+      <li><strong>测试文件大小</strong>：小白第一次跑，保持默认 <code>1GiB</code> 即可。如果改成很小的 <code>50MiB</code>，数据可能全落在 SLC 缓存里，分数会虚高，不能反映真实持续性能[reference:3]。</li>
+      <li><strong>测试次数</strong>：保持 <code>5</code> 次取平均值，避免单次偶然波动。</li>
+      <li><strong>右侧的 IOPS</strong>：有些版本可以直接切换显示 MB/s 或 IOPS，4K 随机性能用 IOPS 看更直观。</li>
+    </ul>
+    <div class="scene" id="sc2">
+      <div class="scene-top"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span class="st">scene_02.crystaldiskmark</span><span class="lv b">基础</span></div>
+      <div class="stage">
+        <div class="term" id="s2-term">
+          <span class="pr">CDM></span> <span class="cmd" id="s2-cmd"></span><span id="s2-caret" style="color:var(--cyan)">▌</span>
+          <div id="s2-out" style="margin-top:10px"></div>
+        </div>
+        <div class="cursor" id="s2-cursor"><svg width="22" height="22" viewBox="0 0 24 24"><path d="M4 2 L4 19 L9.5 13.5 L12.5 20 L15.5 18.5 L12.5 12 L19.5 12 Z" fill="#fff" stroke="#0f172a" stroke-width="1.2"/></svg></div>
+        <div class="subtitle" id="s2-sub">准备开始…</div>
+      </div>
+      <div class="scene-foot"><button class="replay" data-sc="sc2">▶ 重播演示</button></div>
+    </div>
+  </article>
+
+  <!-- 03 -->
+  <article class="lesson reveal">
+    <h3><span class="no">03</span>AS SSD Benchmark：看 4K-64Thrd 和对齐状态</h3>
+    <p class="lead">AS SSD 的界面看起来“老旧”，但它有两个独特价值：一是直接显示 <strong>4K-64Thrd</strong> 的 IOPS 和延迟，二是会帮你检查 <strong>4K 对齐</strong>状态。如果显示 <span style="color:var(--red)">BAD</span> 或 <span style="color:var(--amber)">31K-BAD</span>，说明分区没对齐，SSD 的性能会明显打折[reference:4][reference:5]。</p>
+    <div class="callout warn"><b>AS SSD 的总分参考价值有限</b>不同版本、不同平台的评分口径有差异。把它当作“4K 随机性能 + 对齐状态”的检查工具，而不是绝对排名。</div>
+    <div class="scene" id="sc3">
+      <div class="scene-top"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span class="st">scene_03.asssd</span><span class="lv b">基础</span></div>
+      <div class="stage">
+        <div class="nodes" style="margin-bottom:16px">
+          <div class="node" id="s3-4k">4K-64Thrd<small>看 IOPS 与延迟</small></div>
+          <span class="arrow">→</span>
+          <div class="node" id="s3-align">4K 对齐状态<small>必须是 OK</small></div>
+        </div>
+        <div class="term" id="s3-term">
+          <span class="pr">AS></span> <span class="cmd" id="s3-cmd"></span><span id="s3-caret" style="color:var(--cyan)">▌</span>
+          <div id="s3-out" style="margin-top:10px"></div>
+        </div>
+        <div class="cursor" id="s3-cursor"><svg width="22" height="22" viewBox="0 0 24 24"><path d="M4 2 L4 19 L9.5 13.5 L12.5 20 L15.5 18.5 L12.5 12 L19.5 12 Z" fill="#fff" stroke="#0f172a" stroke-width="1.2"/></svg></div>
+        <div class="subtitle" id="s3-sub">准备开始…</div>
+      </div>
+      <div class="scene-foot"><button class="replay" data-sc="sc3">▶ 重播演示</button></div>
+    </div>
+  </article>
+</section>
+
+<!-- ================= 第二部分：规范操作 ================= -->
+<section class="chapter" id="ch-mid" data-level="mid">
+  <div class="chapter-head reveal"><span class="chapter-tag">LEVEL 02</span><h2>规范操作 · 让结果可信</h2></div>
+  <p class="chapter-sub reveal">目标：掌握测试前的环境准备和“空闲空间”原则，避免因为后台任务、盘太满或温度过高导致结果失真。</p>
+
+  <!-- 04 -->
+  <article class="lesson reveal">
+    <h3><span class="no">04</span>测试前必做：环境准备清单</h3>
+    <p class="lead">测速结果波动 10%–15% 是正常的，但如果差出一倍，往往是环境问题[reference:6]。测之前逐项确认：</p>
+    <table>
+      <thead><tr><th>检查项</th><th>要求</th><th>原因</th></tr></thead>
+      <tbody>
+        <tr><td>空闲空间</td><td>至少 <strong>20%</strong> 以上</td><td>空间不足时 SLC 缓存急剧缩小，写入会大幅掉速[reference:7][reference:8]</td></tr>
+        <tr><td>后台任务</td><td>关闭同步、更新、杀毒扫描、搜索索引</td><td>后台 I/O 会抢占带宽，拉低跑分[reference:9]</td></tr>
+        <tr><td>电源模式</td><td>设为“高性能”</td><td>节能策略可能限制 SSD 性能[reference:10]</td></tr>
+        <tr><td>温度</td><td>确认没有过热降速</td><td>超过 70°C 左右主控会降频保护[reference:11]</td></tr>
+        <tr><td>连续测试间隔</td><td>留出冷却时间</td><td>避免把温度限速误判为硬盘故障[reference:12]</td></tr>
+      </tbody>
+    </table>
+    <div class="scene" id="sc4">
+      <div class="scene-top"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span class="st">scene_04.prepare</span><span class="lv m">进阶</span></div>
+      <div class="stage">
+        <div class="nodes" style="margin-bottom:16px">
+          <div class="node" id="s4-space">空闲 ≥ 20%<small>保 SLC 缓存</small></div>
+          <span class="arrow">→</span>
+          <div class="node" id="s4-bg">清后台<small>无 I/O 干扰</small></div>
+          <span class="arrow">→</span>
+          <div class="node" id="s4-temp">温度正常<small>不过热降频</small></div>
+        </div>
+        <div class="term" id="s4-term">
+          <span class="pr">PREP></span> <span class="cmd" id="s4-cmd"></span><span id="s4-caret" style="color:var(--cyan)">▌</span>
+          <div id="s4-out" style="margin-top:10px"></div>
+        </div>
+        <div class="cursor" id="s4-cursor"><svg width="22" height="22" viewBox="0 0 24 24"><path d="M4 2 L4 19 L9.5 13.5 L12.5 20 L15.5 18.5 L12.5 12 L19.5 12 Z" fill="#fff" stroke="#0f172a" stroke-width="1.2"/></svg></div>
+        <div class="subtitle" id="s4-sub">准备开始…</div>
+      </div>
+      <div class="scene-foot"><button class="replay" data-sc="sc4">▶ 重播演示</button></div>
+    </div>
+  </article>
+
+  <!-- 05 -->
+  <article class="lesson reveal">
+    <h3><span class="no">05</span>CrystalDiskInfo：健康状态比跑分更重要</h3>
+    <p class="lead">跑分再高，盘快坏了也没有意义。CrystalDiskInfo 读取的是 SSD 的 <strong>S.M.A.R.T.</strong> 数据，重点看两个指标：</p>
+    <ul>
+      <li><strong>健康状态</strong>：显示“良好”是正常的；出现“警告”或“不良”需要立即关注。</li>
+      <li><strong>“媒体磨损指示器”</strong>：低于 <strong>90</strong> 说明寿命消耗已经比较明显；如果 <strong>“重映射扇区计数”</strong> 不为零且持续增长，说明已经有物理坏块出现，建议尽快备份数据[reference:13]。</li>
+    </ul>
+    <div class="scene" id="sc5">
+      <div class="scene-top"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span class="st">scene_05.health</span><span class="lv m">进阶</span></div>
+      <div class="stage">
+        <div class="nodes" style="margin-bottom:16px">
+          <div class="node" id="s5-health">健康状态<small>良好 / 警告 / 不良</small></div>
+          <span class="arrow">→</span>
+          <div class="node" id="s5-wear">磨损指示器<small>&lt; 90 需关注</small></div>
+          <span class="arrow">→</span>
+          <div class="node" id="s5-realloc">重映射扇区<small>非零且增长 → 备份</small></div>
+        </div>
+        <div class="term" id="s5-term">
+          <span class="pr">CDI></span> <span class="cmd" id="s5-cmd"></span><span id="s5-caret" style="color:var(--cyan)">▌</span>
+          <div id="s5-out" style="margin-top:10px"></div>
+        </div>
+        <div class="cursor" id="s5-cursor"><svg width="22" height="22" viewBox="0 0 24 24"><path d="M4 2 L4 19 L9.5 13.5 L12.5 20 L15.5 18.5 L12.5 12 L19.5 12 Z" fill="#fff" stroke="#0f172a" stroke-width="1.2"/></svg></div>
+        <div class="subtitle" id="s5-sub">准备开始…</div>
+      </div>
+      <div class="scene-foot"><button class="replay" data-sc="sc5">▶ 重播演示</button></div>
+    </div>
+  </article>
+</section>
+
+<!-- ================= 第三部分：深度验证 ================= -->
+<section class="chapter" id="ch-high" data-level="high">
+  <div class="chapter-head reveal"><span class="chapter-tag">LEVEL 03</span><h2>深度验证 · 从跑分到压测</h2></div>
+  <p class="chapter-sub reveal">目标：理解“预处理”和“稳态”的意义，学会用 fio 做真正有说服力的持续性能测试。</p>
+
+  <!-- 06 -->
+  <article class="lesson reveal">
+    <h3><span class="no">06</span>为什么新盘的跑分“虚高”？稳态与预处理</h3>
+    <p class="lead">刚拆封或刚格式化的 SSD，内部是“干净”的，写入时不需要先做垃圾回收（GC），所以性能会偏高。随着使用，盘内数据变“脏”，写入前必须先腾地方，性能会下降到一个<strong>稳定状态（Steady State）</strong>——这才是长期使用的真实水平[reference:14]。</p>
+    <p>要测稳态，必须先做<strong>预处理</strong>：通常是对整盘或大比例容量连续写入，把 SLC 缓存“灌满”、让 GC 机制充分运转，然后再开始正式测量。不做预处理的跑分，反映的是“瞬间爆发力”，不是“持久力”。</p>
+    <div class="callout tip"><b>小白怎么理解</b>就像测一个人的长跑能力，不能让他刚热完身、喝足功能饮料就跑 100 米。预处理相当于先让他跑一段，等心率稳定了，再看真实的配速。</div>
+    <div class="scene" id="sc6">
+      <div class="scene-top"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span class="st">scene_06.steady_state</span><span class="lv h">高级</span></div>
+      <div class="stage">
+        <div class="nodes" style="margin-bottom:16px">
+          <div class="node" id="s6-fob">新盘 FOB<small>干净 · 性能偏高</small></div>
+          <span class="arrow">→ 持续写入 →</span>
+          <div class="node" id="s6-dirty">脏盘<small>GC 介入 · 性能下降</small></div>
+          <span class="arrow">→ 稳定 →</span>
+          <div class="node" id="s6-steady">稳态<small>真实持续性能</small></div>
+        </div>
+        <div class="term" id="s6-term">
+          <span class="pr">>>></span> <span class="cmd" id="s6-cmd"></span><span id="s6-caret" style="color:var(--cyan)">▌</span>
+          <div id="s6-out" style="margin-top:10px"></div>
+        </div>
+        <div class="cursor" id="s6-cursor"><svg width="22" height="22" viewBox="0 0 24 24"><path d="M4 2 L4 19 L9.5 13.5 L12.5 20 L15.5 18.5 L12.5 12 L19.5 12 Z" fill="#fff" stroke="#0f172a" stroke-width="1.2"/></svg></div>
+        <div class="subtitle" id="s6-sub">准备开始…</div>
+      </div>
+      <div class="scene-foot"><button class="replay" data-sc="sc6">▶ 重播演示</button></div>
+    </div>
+  </article>
+
+  <!-- 07 -->
+  <article class="lesson reveal">
+    <h3><span class="no">07</span>fio 入门：三条命令覆盖三大核心指标</h3>
+    <p class="lead">fio 是 Linux 下最“诚实”的磁盘测试工具，因为你可以精确控制块大小、队列深度、读写比例。小白不需要背所有参数，先记住三条标准命令，分别对应<strong>随机 IOPS、顺序带宽、单队列延迟</strong>[reference:15]。</p>
+    <pre><code><span class="cmt"># 1. 4K 随机写 IOPS（高并发）</span>
+fio -name=randwrite_iops -filename=/data/fio_test.bin -ioengine=libaio \
+  -direct=1 -bs=4k -size=10G -numjobs=4 -iodepth=32 \
+  -rw=randwrite -runtime=60 -time_based -group_reporting
+
+<span class="cmt"># 2. 1M 顺序读带宽</span>
+fio -name=seqread_bw -filename=/data/fio_test.bin -ioengine=libaio \
+  -direct=1 -bs=1M -size=10G -numjobs=1 -iodepth=16 \
+  -rw=read -runtime=60 -time_based -group_reporting
+
+<span class="cmt"># 3. 4K 单队列随机写延迟（模拟同步刷盘）</span>
+fio -name=randwrite_lat -filename=/data/fio_test.bin -ioengine=libaio \
+  -direct=1 -bs=4k -size=4G -numjobs=1 -iodepth=1 \
+  -rw=randwrite -runtime=60 -time_based -group_reporting</code></pre>
+    <table>
+      <thead><tr><th>参数</th><th>含义</th><th>小白注意</th></tr></thead>
+      <tbody>
+        <tr><td><code>-direct=1</code></td><td>绕过系统缓存</td><td><strong>必须加</strong>，否则测的是内存速度，不是盘的速度[reference:16]</td></tr>
+        <tr><td><code>-bs=4k / 1M</code></td><td>块大小</td><td>4K 看随机，1M 看顺序带宽</td></tr>
+        <tr><td><code>-iodepth=32 / 1</code></td><td>队列深度</td><td>高并发用 32，测单次延迟必须用 1[reference:17]</td></tr>
+        <tr><td><code>-numjobs=4 / 1</code></td><td>线程/任务数</td><td>和高 iodepth 搭配压满并发</td></tr>
+        <tr><td><code>-runtime=60 -time_based</code></td><td>跑满 60 秒</td><td>避免小文件提前跑完导致结果不可比</td></tr>
+      </tbody>
+    </table>
+    <div class="callout danger"><b>不要对裸块设备直接做写测试</b>如果 <code>-filename</code> 指向的是 <code>/dev/vdb</code> 这样的裸块设备，写入会破坏文件系统。始终指向一个挂载在文件系统下的普通文件路径[reference:18]。</div>
+    <div class="scene" id="sc7">
+      <div class="scene-top"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span class="st">scene_07.fio</span><span class="lv h">高级</span></div>
+      <div class="stage">
+        <div class="term" id="s7-term">
+          <span class="pr">$</span> <span class="cmd" id="s7-cmd"></span><span id="s7-caret" style="color:var(--cyan)">▌</span>
+          <div id="s7-out" style="margin-top:10px"></div>
+        </div>
+        <div class="cursor" id="s7-cursor"><svg width="22" height="22" viewBox="0 0 24 24"><path d="M4 2 L4 19 L9.5 13.5 L12.5 20 L15.5 18.5 L12.5 12 L19.5 12 Z" fill="#fff" stroke="#0f172a" stroke-width="1.2"/></svg></div>
+        <div class="subtitle" id="s7-sub">准备开始…</div>
+      </div>
+      <div class="scene-foot"><button class="replay" data-sc="sc7">▶ 重播演示</button></div>
+    </div>
+  </article>
+
+  <!-- 08 -->
+  <article class="lesson reveal">
+    <h3><span class="no">08</span>读懂 fio 结果：IOPS、BW、clat 百分位</h3>
+    <p class="lead">fio 跑完后，重点看三行：<strong>IOPS</strong>（每秒操作数）、<strong>BW</strong>（带宽）、<strong>clat</strong>（完成延迟）。其中 clat 的 <strong>percentiles</strong> 尤其重要——线上服务不能只看平均延迟，<strong>99th</strong> 或 <strong>99.9th</strong> 百分位才是用户真正感受到的“长尾”[reference:19]。</p>
+    <div class="scene" id="sc8">
+      <div class="scene-top"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span class="st">scene_08.read_fio</span><span class="lv h">高级</span></div>
+      <div class="stage">
+        <div class="term" id="s8-term">
+          <span class="pr">fio></span> <span class="cmd" id="s8-cmd"></span><span id="s8-caret" style="color:var(--cyan)">▌</span>
+          <div id="s8-out" style="margin-top:10px"></div>
+        </div>
+        <div class="cursor" id="s8-cursor"><svg width="22" height="22" viewBox="0 0 24 24"><path d="M4 2 L4 19 L9.5 13.5 L12.5 20 L15.5 18.5 L12.5 12 L19.5 12 Z" fill="#fff" stroke="#0f172a" stroke-width="1.2"/></svg></div>
+        <div class="subtitle" id="s8-sub">准备开始…</div>
+      </div>
+      <div class="scene-foot"><button class="replay" data-sc="sc8">▶ 重播演示</button></div>
+    </div>
+  </article>
+</section>
+
+<!-- ================= 第四部分：避坑指南 ================= -->
+<section class="chapter" id="ch-expert" data-level="expert">
+  <div class="chapter-head reveal"><span class="chapter-tag">LEVEL 04</span><h2>避坑指南 · 结果不对先查这些</h2></div>
+  <p class="chapter-sub reveal">目标：跑分远低于预期时，按顺序排查接口、链路、温度、SLC 缓存和系统设置，而不是急着认定“盘坏了”。</p>
+
+  <!-- 09 -->
+  <article class="lesson reveal">
+    <h3><span class="no">09</span>跑分腰斩？按这五个原因逐一排查</h3>
+    <p class="lead">标称 3500MB/s 的 NVMe，实测只有 1700MB/s——这往往不是盘的质量问题。按以下顺序检查，大多数情况半小时内能定位[reference:20]。</p>
+    <table>
+      <thead><tr><th>排查顺序</th><th>可能原因</th><th>怎么确认</th></tr></thead>
+      <tbody>
+        <tr><td><strong>1. 接口/插槽</strong></td><td>M.2 插槽走的是 SATA 通道，或插在了第二条共享带宽的槽上</td><td>CrystalDiskInfo 看“传输模式”；任务管理器看“接口类型”[reference:21]</td></tr>
+        <tr><td><strong>2. 链路宽度</strong></td><td>PCIe x4 掉到 x2 或 x1，顺序读写直接腰斩</td><td>CrystalDiskInfo 显示 <code>PCIe 4.0 x2</code> 而非 <code>x4</code>[reference:22]</td></tr>
+        <tr><td><strong>3. 温度</strong></td><td>超过 70°C 左右触发主控降频</td><td>高负载时看 HWiNFO 或 CDI 温度；加散热马甲后复测[reference:23]</td></tr>
+        <tr><td><strong>4. SLC 缓存耗尽</strong></td><td>盘占用超过 80%，SLC 缓存缩小，持续写入跌入颗粒直写速度</td><td>释放空间到 20% 以上空闲，再测持续写入[reference:24]</td></tr>
+        <tr><td><strong>5. 4K 未对齐 / TRIM</strong></td><td>分区没对齐，或 TRIM 未启用，长期使用后性能持续下降</td><td>AS SSD 看对齐状态；PowerShell 执行 <code>fsutil behavior query DisableDeleteNotify</code> 确认 TRIM[reference:25]</td></tr>
+      </tbody>
+    </table>
+    <div class="callout tip"><b>先看接口，再看温度，最后看系统设置</b>顺序很重要。接口没插对，后面调什么都是白费[reference:26]。</div>
+    <div class="scene" id="sc9">
+      <div class="scene-top"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span class="st">scene_09.troubleshoot</span><span class="lv e">精通</span></div>
+      <div class="stage">
+        <div class="nodes" style="margin-bottom:16px">
+          <div class="node" id="s9-io">接口/插槽<small>先确认走 NVMe 还是 SATA</small></div>
+          <span class="arrow">→</span>
+          <div class="node" id="s9-lane">链路宽度<small>x4 还是 x2</small></div>
+          <span class="arrow">→</span>
+          <div class="node" id="s9-temp">温度<small>是否过热降频</small></div>
+        </div>
+        <div class="term" id="s9-term">
+          <span class="pr">CHK></span> <span class="cmd" id="s9-cmd"></span><span id="s9-caret" style="color:var(--cyan)">▌</span>
+          <div id="s9-out" style="margin-top:10px"></div>
+        </div>
+        <div class="cursor" id="s9-cursor"><svg width="22" height="22" viewBox="0 0 24 24"><path d="M4 2 L4 19 L9.5 13.5 L12.5 20 L15.5 18.5 L12.5 12 L19.5 12 Z" fill="#fff" stroke="#0f172a" stroke-width="1.2"/></svg></div>
+        <div class="subtitle" id="s9-sub">准备开始…</div>
+      </div>
+      <div class="scene-foot"><button class="replay" data-sc="sc9">▶ 重播演示</button></div>
+    </div>
+  </article>
+</section>
+
+</div>
+
+<footer>SSD 测试完全入门 · 场景动画为内嵌 CSS/JS 实时演示 · 建议使用最新版 Chrome / Edge / Safari 阅读</footer>
+
+<script>
+(function(){
+"use strict";
+const sleep = ms => new Promise(r=>setTimeout(r,ms));
+
+function stage(sel){
+  const root = document.querySelector(sel);
+  return {
+    root,
+    cur: root.querySelector('.cursor'),
+    sub: root.querySelector('.subtitle'),
+    async say(t){ this.sub.textContent = t; },
+    async moveTo(el, ms=650){
+      if(!el) return;
+      const sr = root.getBoundingClientRect();
+      const r = el.getBoundingClientRect();
+      const x = r.left - sr.left + r.width*0.55;
+      const y = r.top - sr.top + r.height*0.55;
+      this.cur.style.transitionDuration = ms+'ms';
+      this.cur.style.transform = `translate(${x}px, ${y}px)`;
+      this.cur.style.setProperty('--tf', `translate(${x}px, ${y}px)`);
+      await sleep(ms);
+    }
+  };
+}
+
+/* 01 顺序 vs 随机 */
+async function sc1(){
+  const s = stage('#sc1');
+  const seq = document.getElementById('s1-seq');
+  const rnd = document.getElementById('s1-rand');
+  const cmd = document.getElementById('s1-cmd');
+  const out = document.getElementById('s1-out');
+  [seq, rnd].forEach(n=>n.classList.remove('active','done'));
+  cmd.textContent=''; out.innerHTML='';
+
+  await s.say('顺序读写：像在一条大马路上搬箱子，一次搬很多，速度很快。');
+  await s.moveTo(seq, 500); seq.classList.add('active'); await sleep(600);
+  seq.classList.remove('active'); seq.classList.add('done');
+
+  await s.say('4K随机读写：像在一个巨大的仓库里到处找小盒子，每次只搬一点点。');
+  await s.moveTo(rnd, 500); rnd.classList.add('active'); await sleep(600);
+
+  await s.moveTo(cmd, 400);
+  const command = '顺序读写 ≈ 7000 MB/s  (PCIe 4.0 NVMe)\n4K随机读写 ≈ 70–100 MB/s (同级别盘)';
+  for(const ch of command){ cmd.textContent += ch; await sleep(35); }
+  await sleep(300);
+  out.innerHTML = '<span class="dim">顺序读写数字很大，但日常体验主要看 4K 随机读</span>';
+  await s.say('系统启动、打开软件，本质上都是海量 4K 碎片读写。4K 随机读差，顺序读写再高也会卡顿。');
+  rnd.classList.remove('active'); rnd.classList.add('done');
+}
+
+/* 02 CrystalDiskMark */
+async function sc2(){
+  const s = stage('#sc2');
+  const cmd = document.getElementById('s2-cmd');
+  const out = document.getElementById('s2-out');
+  cmd.textContent=''; out.innerHTML='';
+
+  await s.say('打开 CrystalDiskMark，选择目标盘，保持 1GiB、5 次循环。');
+  await s.moveTo(cmd, 400);
+  const c1 = '目标盘: C:   测试大小: 1GiB   循环: 5';
+  for(const ch of c1){ cmd.textContent += ch; await sleep(35); }
+  await sleep(300);
+  out.innerHTML = '<span class="ok">✔ 参数就绪</span>';
+  await sleep(1200);
+
+  cmd.textContent=''; out.innerHTML='';
+  const c2 = 'SEQ1M Q8T1  : 7100 MB/s  /  6800 MB/s\nRND4K Q1T1  : 75 MB/s    /  210 MB/s\nRND4K Q32T1 : 420 MB/s   /  380 MB/s';
+  for(const ch of c2){ cmd.textContent += ch; await sleep(25); }
+  await sleep(300);
+  out.innerHTML = '<span class="dim">SEQ1M 看顺序带宽；RND4K 看日常响应</span><br><span class="ok">Q1T1 低，Q32T1 高 → 盘有并发能力，但单任务响应一般</span>';
+  await s.say('RND4K 的 Q1T1 更接近你日常点开软件的感受；Q32T1 反映的是数据库、服务器那种高并发场景的上限。');
+}
+
+/* 03 AS SSD */
+async function sc3(){
+  const s = stage('#sc3');
+  const n4k = document.getElementById('s3-4k');
+  const nalign = document.getElementById('s3-align');
+  const cmd = document.getElementById('s3-cmd');
+  const out = document.getElementById('s3-out');
+  [n4k, nalign].forEach(n=>n.classList.remove('active','done'));
+  cmd.textContent=''; out.innerHTML='';
+
+  await s.say('AS SSD 直接展示 4K-64Thrd 的 IOPS 和延迟。');
+  await s.moveTo(n4k, 500); n4k.classList.add('active'); await sleep(600);
+  n4k.classList.remove('active'); n4k.classList.add('done');
+
+  await s.say('同时检查 4K 对齐状态。显示 OK 才是正常的。');
+  await s.moveTo(nalign, 500); nalign.classList.add('active'); await sleep(600);
+
+  await s.moveTo(cmd, 400);
+  const command = '4K-64Thrd  : 380K IOPS  /  Avg 0.12 ms\n4K 对齐    : OK';
+  for(const ch of command){ cmd.textContent += ch; await sleep(35); }
+  await sleep(300);
+  out.innerHTML = '<span class="ok">✔ 4K 对齐正常，4K-64Thrd 数据可用</span>';
+  await s.say('如果对齐显示 BAD 或 31K-BAD，说明分区没对齐，SSD 性能会打折，需要先用分区工具校准。');
+  nalign.classList.remove('active'); nalign.classList.add('done');
+}
+
+/* 04 环境准备 */
+async function sc4(){
+  const s = stage('#sc4');
+  const space = document.getElementById('s4-space');
+  const bg = document.getElementById('s4-bg');
+  const temp = document.getElementById('s4-temp');
+  const cmd = document.getElementById('s4-cmd');
+  const out = document.getElementById('s4-out');
+  [space, bg, temp].forEach(n=>n.classList.remove('active','done'));
+  cmd.textContent=''; out.innerHTML='';
+
+  await s.say('第一步：释放空间，保持至少 20% 空闲。');
+  await s.moveTo(space, 500); space.classList.add('active'); await sleep(500);
+  space.classList.remove('active'); space.classList.add('done');
+
+  await s.say('第二步：关闭后台同步、更新、杀毒扫描。');
+  await s.moveTo(bg, 500); bg.classList.add('active'); await sleep(500);
+  bg.classList.remove('active'); bg.classList.add('done');
+
+  await s.say('第三步：确认温度正常，没有过热降速。');
+  await s.moveTo(temp, 500); temp.classList.add('active'); await sleep(500);
+
+  await s.moveTo(cmd, 400);
+  const command = '空闲空间: 32%  ✔\n后台任务: 已清理  ✔\n温度: 42°C  ✔';
+  for(const ch of command){ cmd.textContent += ch; await sleep(30); }
+  await sleep(300);
+  out.innerHTML = '<span class="ok">✔ 环境就绪，可以开始测试</span>';
+  await s.say('这三项不满足，测出来的数字参考价值会大打折扣。尤其是空间不足，写入性能会断崖式下跌。');
+  temp.classList.remove('active'); temp.classList.add('done');
+}
+
+/* 05 健康状态 */
+async function sc5(){
+  const s = stage('#sc5');
+  const health = document.getElementById('s5-health');
+  const wear = document.getElementById('s5-wear');
+  const realloc = document.getElementById('s5-realloc');
+  const cmd = document.getElementById('s5-cmd');
+  const out = document.getElementById('s5-out');
+  [health, wear, realloc].forEach(n=>n.classList.remove('active','done'));
+  cmd.textContent=''; out.innerHTML='';
+
+  await s.say('先看总体健康状态，应该是“良好”。');
+  await s.moveTo(health, 500); health.classList.add('active'); await sleep(500);
+  health.classList.remove('active'); health.classList.add('done');
+
+  await s.say('再看媒体磨损指示器，低于 90 说明寿命消耗明显。');
+  await s.moveTo(wear, 500); wear.classList.add('active'); await sleep(500);
+  wear.classList.remove('active'); wear.classList.add('done');
+
+  await s.say('如果重映射扇区计数不为零且持续增长，尽快备份数据。');
+  await s.moveTo(realloc, 500); realloc.classList.add('active'); await sleep(500);
+
+  await s.moveTo(cmd, 400);
+  const command = '健康状态    : 良好\n磨损指示器  : 96  (良好)\n重映射扇区  : 0   (正常)';
+  for(const ch of command){ cmd.textContent += ch; await sleep(30); }
+  await sleep(300);
+  out.innerHTML = '<span class="ok">✔ 健康状态正常，可以放心使用</span>';
+  await s.say('跑分决定“快不快”，健康状态决定“能不能继续用”。两者都要看，但健康状态优先级更高。');
+  realloc.classList.remove('active'); realloc.classList.add('done');
+}
+
+/* 06 稳态 */
+async function sc6(){
+  const s = stage('#sc6');
+  const fob = document.getElementById('s6-fob');
+  const dirty = document.getElementById('s6-dirty');
+  const steady = document.getElementById('s6-steady');
+  const cmd = document.getElementById('s6-cmd');
+  const out = document.getElementById('s6-out');
+  [fob, dirty, steady].forEach(n=>n.classList.remove('active','done'));
+  cmd.textContent=''; out.innerHTML='';
+
+  await s.say('新盘 FOB 状态：内部干净，写入不需要垃圾回收，性能偏高。');
+  await s.moveTo(fob, 500); fob.classList.add('active'); await sleep(600);
+  fob.classList.remove('active'); fob.classList.add('done');
+
+  await s.say('持续写入后，盘变“脏”，垃圾回收开始介入，性能下降。');
+  await s.moveTo(dirty, 500); dirty.classList.add('active'); await sleep(600);
+  dirty.classList.remove('active'); dirty.classList.add('done');
+
+  await s.say('最终进入稳态：这才是长期使用的真实持续性能。');
+  await s.moveTo(steady, 500); steady.classList.add('active'); await sleep(600);
+
+  await s.moveTo(cmd, 400);
+  const command = '新盘跑分  :  3500 MB/s  ← 虚高\n稳态持续  :  1200 MB/s  ← 真实水平';
+  for(const ch of command){ cmd.textContent += ch; await sleep(35); }
+  await sleep(300);
+  out.innerHTML = '<span class="warn">不做预处理的跑分，不能代表长期使用性能</span>';
+  await s.say('这就是为什么企业级评测会先做“填盘”预处理。小白至少要知道：连续写入一段时间后的速度，比刚开跑的第一秒更有意义。');
+  steady.classList.remove('active'); steady.classList.add('done');
+}
+
+/* 07 fio */
+async function sc7(){
+  const s = stage('#sc7');
+  const cmd = document.getElementById('s7-cmd');
+  const out = document.getElementById('s7-out');
+  cmd.textContent=''; out.innerHTML='';
+
+  await s.say('第一条：4K 随机写 IOPS，高并发压满。');
+  await s.moveTo(cmd, 400);
+  const c1 = 'fio -name=randwrite_iops -filename=/data/test.bin -ioengine=libaio \\\n  -direct=1 -bs=4k -size=10G -numjobs=4 -iodepth=32 \\\n  -rw=randwrite -runtime=60 -time_based -group_reporting';
+  for(const ch of c1){ cmd.textContent += ch; await sleep(18); }
+  await sleep(300);
+  out.innerHTML = '<span class="ok">IOPS=380k  BW=1485MiB/s</span>';
+  await sleep(1200);
+
+  cmd.textContent=''; out.innerHTML='';
+  await s.say('第二条：1M 顺序读，看带宽上限。');
+  const c2 = 'fio -name=seqread_bw -filename=/data/test.bin -ioengine=libaio \\\n  -direct=1 -bs=1M -size=10G -numjobs=1 -iodepth=16 \\\n  -rw=read -runtime=60 -time_based -group_reporting';
+  for(const ch of c2){ cmd.textContent += ch; await sleep(18); }
+  await sleep(300);
+  out.innerHTML = '<span class="ok">IOPS=6.8k  BW=6800MiB/s</span>';
+  await sleep(1200);
+
+  cmd.textContent=''; out.innerHTML='';
+  await s.say('第三条：4K 单队列，测单次物理延迟。');
+  const c3 = 'fio -name=randwrite_lat -filename=/data/test.bin -ioengine=libaio \\\n  -direct=1 -bs=4k -size=4G -numjobs=1 -iodepth=1 \\\n  -rw=randwrite -runtime=60 -time_based -group_reporting';
+  for(const ch of c3){ cmd.textContent += ch; await sleep(18); }
+  await sleep(300);
+  out.innerHTML = '<span class="ok">clat avg=85us  p99=320us</span>';
+  await s.say('三条命令分别覆盖并发吞吐、顺序带宽和单次延迟。小白先把这三条跑明白，就已经超过大多数“只会点跑分软件”的人了。');
+}
+
+/* 08 读 fio */
+async function sc8(){
+  const s = stage('#sc8');
+  const cmd = document.getElementById('s8-cmd');
+  const out = document.getElementById('s8-out');
+  cmd.textContent=''; out.innerHTML='';
+
+  await s.moveTo(cmd, 400);
+  const command = 'IOPS=380k, BW=1485MiB/s\nclat (usec): avg=85.20, 99.00th=320, 99.90th=580';
+  for(const ch of command){ cmd.textContent += ch; await sleep(30); }
+  await sleep(300);
+  out.innerHTML = '<span class="ok">IOPS / BW 看吞吐能力</span><br><span class="warn">clat 99th / 99.9th 看长尾延迟 — 线上服务更关心这个</span>';
+  await s.say('平均延迟 85us 看起来很好，但如果 99th 百分位是 320us，意味着最慢的 1% 请求要等 320 微秒。对数据库来说，这个“尾巴”可能比平均值重要得多。');
+}
+
+/* 09 排查 */
+async function sc9(){
+  const s = stage('#sc9');
+  const io = document.getElementById('s9-io');
+  const lane = document.getElementById('s9-lane');
+  const temp = document.getElementById('s9-temp');
+  const cmd = document.getElementById('s9-cmd');
+  const out = document.getElementById('s9-out');
+  [io, lane, temp].forEach(n=>n.classList.remove('active','done'));
+  cmd.textContent=''; out.innerHTML='';
+
+  await s.say('第一步：确认插槽和接口。NVMe 和 SATA 能差出三四倍。');
+  await s.moveTo(io, 500); io.classList.add('active'); await sleep(500);
+  io.classList.remove('active'); io.classList.add('done');
+
+  await s.say('第二步：看链路宽度。x4 掉到 x2，顺序读写直接腰斩。');
+  await s.moveTo(lane, 500); lane.classList.add('active'); await sleep(500);
+  lane.classList.remove('active'); lane.classList.add('done');
+
+  await s.say('第三步：看温度。超过 70°C 左右会触发降频。');
+  await s.moveTo(temp, 500); temp.classList.add('active'); await sleep(500);
+
+  await s.moveTo(cmd, 400);
+  const command = '接口: NVMe  ✔\n链路: PCIe 4.0 x4  ✔\n温度: 48°C  ✔';
+  for(const ch of command){ cmd.textContent += ch; await sleep(30); }
+  await sleep(300);
+  out.innerHTML = '<span class="ok">✔ 接口、链路、温度均正常</span><br><span class="dim">继续排查 SLC 缓存和 4K 对齐</span>';
+  await s.say('大多数“跑分腰斩”不是盘坏了，而是插错了槽、链路被砍半或温度太高。按顺序查，别急着换盘。');
+  temp.classList.remove('active'); temp.classList.add('done');
+}
+
+const scenes = {sc1,sc2,sc3,sc4,sc5,sc6,sc7,sc8,sc9};
+const running = {};
+function run(id){
+  if(running[id]) return;
+  running[id] = true;
+  scenes[id]().catch(err=>{ console.error('scene error', id, err); }).finally(()=>{ running[id] = false; });
+}
+document.querySelectorAll('.replay').forEach(btn=>{
+  btn.addEventListener('click', ()=> run(btn.dataset.sc));
+});
+if('IntersectionObserver' in window){
+  const played = new Set();
+  const io = new IntersectionObserver(entries=>{
+    entries.forEach(e=>{
+      if(e.isIntersecting && !played.has(e.target.id)){
+        played.add(e.target.id);
+        setTimeout(()=>run(e.target.id), 350);
+      }
+    });
+  },{threshold:0.35});
+  Object.keys(scenes).forEach(id=>{
+    const el = document.getElementById(id);
+    if(el) io.observe(el);
+  });
+}
+const revealEls = document.querySelectorAll('.reveal');
+if('IntersectionObserver' in window){
+  const rio = new IntersectionObserver(entries=>{
+    entries.forEach(e=>{ if(e.isIntersecting){ e.target.classList.add('vis'); rio.unobserve(e.target); } });
+  },{threshold:0.08});
+  revealEls.forEach(el=>rio.observe(el));
+} else { revealEls.forEach(el=>el.classList.add('vis')); }
+const progress = document.getElementById('progress');
+window.addEventListener('scroll', ()=>{
+  const h = document.documentElement.scrollHeight - window.innerHeight;
+  const p = h > 0 ? (window.scrollY / h) * 100 : 0;
+  progress.style.width = p + '%';
+}, {passive:true});
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,596 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SSD 测试工程化 · 从可复现到 CI 门禁</title>
+<style>
+:root{
+  --bg:#05060f;--panel:rgba(15,23,42,.72);--border:rgba(148,163,184,.18);
+  --text:#e2e8f0;--muted:#94a3b8;--cyan:#22d3ee;--purple:#a78bfa;--pink:#f472b6;
+  --green:#4ade80;--amber:#fbbf24;--red:#fb7185;
+  --mono:"JetBrains Mono",Consolas,Monaco,"SFMono-Regular",monospace;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Microsoft YaHei","PingFang SC",sans-serif;line-height:1.8;font-size:15.5px;overflow-x:hidden}
+.bg-grid{position:fixed;inset:0;z-index:-3;pointer-events:none;background-image:linear-gradient(rgba(34,211,238,.045) 1px,transparent 1px),linear-gradient(90deg,rgba(34,211,238,.045) 1px,transparent 1px);background-size:44px 44px;mask-image:radial-gradient(ellipse 80% 60% at 50% 0%,#000 30%,transparent 90%)}
+.bg-glow{position:fixed;inset:0;z-index:-2;pointer-events:none;overflow:hidden}
+.bg-glow::before,.bg-glow::after{content:"";position:absolute;border-radius:50%;filter:blur(120px);opacity:.35}
+.bg-glow::before{width:620px;height:620px;background:#22d3ee;top:-260px;left:-160px;animation:drift1 18s ease-in-out infinite}
+.bg-glow::after{width:560px;height:560px;background:#a78bfa;top:30%;right:-200px;animation:drift2 22s ease-in-out infinite}
+@keyframes drift1{50%{transform:translate(120px,80px) scale(1.15)}}
+@keyframes drift2{50%{transform:translate(-100px,120px) scale(1.1)}}
+.progress{position:fixed;top:0;left:0;height:3px;z-index:200;width:0;background:linear-gradient(90deg,var(--cyan),var(--purple),var(--pink));box-shadow:0 0 14px rgba(34,211,238,.7);transition:width .1s linear}
+.topnav{position:sticky;top:0;z-index:150;backdrop-filter:blur(18px);background:rgba(5,6,15,.78);border-bottom:1px solid var(--border)}
+.topnav-inner{max-width:1180px;margin:0 auto;padding:12px 24px;display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.brand{font-weight:900;font-size:16px;letter-spacing:-.01em;background:linear-gradient(90deg,var(--cyan),var(--purple),var(--pink));-webkit-background-clip:text;background-clip:text;color:transparent;white-space:nowrap}
+.nav-links{display:flex;gap:4px;flex-wrap:wrap;margin-left:auto}
+.nav-links a{color:var(--muted);font-size:13px;padding:5px 11px;border-radius:8px;text-decoration:none;transition:.25s;white-space:nowrap}
+.nav-links a:hover{color:#fff;background:rgba(34,211,238,.1)}
+.btn-back{display:inline-flex;align-items:center;gap:6px;text-decoration:none;padding:6px 10px;border:none;background:transparent;cursor:pointer;margin-left:10px;transition:all .3s cubic-bezier(.4,0,.2,1)}
+.btn-back svg{width:16px;height:16px;color:var(--cyan);transition:transform .3s}
+.btn-back span{font-size:13px;font-weight:900;letter-spacing:-.01em;background:linear-gradient(90deg,var(--cyan),var(--purple),var(--pink));-webkit-background-clip:text;background-clip:text;color:transparent}
+.btn-back:hover svg{transform:translateX(-4px);filter:drop-shadow(0 0 6px rgba(34,211,238,.6))}
+.hero{max-width:1180px;margin:0 auto;padding:70px 24px 46px;text-align:center;position:relative}
+.hero .badge{display:inline-block;font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--cyan);border:1px solid rgba(34,211,238,.35);padding:5px 15px;border-radius:999px;background:rgba(34,211,238,.06);margin-bottom:22px;box-shadow:0 0 24px rgba(34,211,238,.15)}
+.hero h1{font-size:clamp(32px,5.4vw,62px);line-height:1.08;margin:0 0 20px;font-weight:900;letter-spacing:-.03em;background:linear-gradient(100deg,#fff 10%,var(--cyan) 35%,var(--purple) 62%,var(--pink) 90%);background-size:220% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:shine 7s linear infinite}
+@keyframes shine{to{background-position:220% 0}}
+.hero p{max-width:760px;margin:0 auto;color:var(--muted);font-size:16.5px}
+.hero .stats{display:flex;justify-content:center;gap:34px;margin-top:34px;flex-wrap:wrap}
+.stat{text-align:center}
+.stat b{display:block;font-size:28px;font-family:var(--mono);font-weight:800;background:linear-gradient(90deg,var(--cyan),var(--purple));-webkit-background-clip:text;background-clip:text;color:transparent}
+.stat span{font-size:12px;color:var(--muted)}
+.wrap{max-width:1180px;margin:0 auto;padding:0 24px 120px}
+.chapter{margin-bottom:70px}
+.chapter-head{display:flex;align-items:center;gap:14px;margin-bottom:10px}
+.chapter-tag{font-size:11px;font-weight:800;letter-spacing:.16em;text-transform:uppercase;padding:4px 12px;border-radius:6px;font-family:var(--mono)}
+.chapter[data-level="basic"] .chapter-tag{background:rgba(74,222,128,.12);color:var(--green);border:1px solid rgba(74,222,128,.3)}
+.chapter[data-level="mid"] .chapter-tag{background:rgba(34,211,238,.12);color:var(--cyan);border:1px solid rgba(34,211,238,.3)}
+.chapter[data-level="high"] .chapter-tag{background:rgba(167,139,250,.12);color:var(--purple);border:1px solid rgba(167,139,250,.3)}
+.chapter[data-level="expert"] .chapter-tag{background:rgba(244,114,182,.12);color:var(--pink);border:1px solid rgba(244,114,182,.3)}
+.chapter h2{font-size:28px;margin:0;font-weight:900;letter-spacing:-.02em;color:#fff}
+.chapter-sub{color:var(--muted);font-size:14px;margin:4px 0 28px 2px}
+.lesson{background:var(--panel);border:1px solid var(--border);border-radius:16px;padding:26px 28px;margin-bottom:26px;backdrop-filter:blur(12px);transition:border-color .3s,box-shadow .3s}
+.lesson:hover{border-color:rgba(34,211,238,.25);box-shadow:0 8px 40px rgba(34,211,238,.06)}
+.lesson h3{font-size:21px;margin:0 0 6px;color:#fff;font-weight:800;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.lesson h3 .no{font-family:var(--mono);font-size:13px;font-weight:700;background:linear-gradient(135deg,var(--cyan),var(--purple));color:#020617;padding:2px 9px;border-radius:6px}
+.lesson .lead{color:var(--muted);font-size:14px;margin:0 0 18px}
+.lesson p{margin:10px 0}
+.lesson ul,.lesson ol{padding-left:22px;margin:10px 0}
+.lesson li{margin:6px 0}
+.lesson table{width:100%;border-collapse:collapse;margin:14px 0;font-size:13.5px}
+.lesson th,.lesson td{border:1px solid var(--border);padding:9px 12px;text-align:left;vertical-align:top}
+.lesson th{background:rgba(30,41,59,.7);color:#f1f5f9;font-weight:700}
+.lesson tr:nth-child(even) td{background:rgba(30,41,59,.3)}
+.callout{border-radius:10px;padding:13px 16px;margin:16px 0;font-size:14px;border:1px solid}
+.callout b{display:block;margin-bottom:3px}
+.callout.tip{background:rgba(74,222,128,.06);border-color:rgba(74,222,128,.25)}.callout.tip b{color:var(--green)}
+.callout.warn{background:rgba(251,191,36,.06);border-color:rgba(251,191,36,.25)}.callout.warn b{color:var(--amber)}
+.callout.danger{background:rgba(251,113,133,.06);border-color:rgba(251,113,133,.25)}.callout.danger b{color:var(--red)}
+pre.code-block{background:#020617;border:1px solid var(--border);border-radius:10px;padding:14px 18px;overflow-x:auto;font-family:var(--mono);font-size:12.5px;line-height:1.7;color:#cbd5e1;margin:14px 0}
+pre.code-block code{background:none;color:inherit;padding:0}
+.scene{margin:20px 0;border-radius:14px;overflow:hidden;position:relative;border:1px solid rgba(34,211,238,.22);background:linear-gradient(180deg,rgba(8,15,30,.95),rgba(5,8,18,.98));box-shadow:0 0 0 1px rgba(34,211,238,.05),0 10px 50px rgba(34,211,238,.08)}
+.scene-top{display:flex;align-items:center;gap:8px;padding:10px 16px;background:rgba(15,23,42,.9);border-bottom:1px solid var(--border);font-size:12px}
+.scene-top .dot{width:10px;height:10px;border-radius:50%}
+.dot.r{background:#ef4444}.dot.y{background:#eab308}.dot.g{background:#22c55e}
+.scene-top .st{font-family:var(--mono);font-size:11.5px;color:var(--cyan);margin-left:8px}
+.scene-top .lv{margin-left:auto;font-size:10px;letter-spacing:.1em;text-transform:uppercase;padding:2px 8px;border-radius:5px;font-weight:700}
+.lv.b{background:rgba(74,222,128,.12);color:var(--green)}.lv.m{background:rgba(34,211,238,.12);color:var(--cyan)}.lv.h{background:rgba(167,139,250,.12);color:var(--purple)}.lv.e{background:rgba(244,114,182,.12);color:var(--pink)}
+.stage{position:relative;padding:22px 24px 80px;min-height:280px;overflow:hidden}
+.stage::before{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(circle at 50% 0%,rgba(34,211,238,.06),transparent 60%)}
+.subtitle{position:absolute;left:24px;right:24px;bottom:16px;font-size:13px;color:#bae6fd;background:rgba(8,15,30,.92);border:1px solid rgba(34,211,238,.25);border-radius:8px;padding:8px 14px;min-height:36px;display:flex;align-items:center;gap:8px;box-shadow:0 0 20px rgba(34,211,238,.1);z-index:10}
+.subtitle::before{content:"▶";color:var(--cyan);font-size:10px}
+.scene-foot{display:flex;align-items:center;gap:12px;padding:10px 16px;background:rgba(15,23,42,.6);border-top:1px solid var(--border)}
+.replay{background:linear-gradient(135deg,rgba(34,211,238,.18),rgba(167,139,250,.18));border:1px solid rgba(34,211,238,.4);color:var(--cyan);padding:6px 16px;border-radius:8px;font-size:12.5px;font-weight:700;cursor:pointer;transition:.25s;font-family:inherit}
+.replay:hover{background:rgba(34,211,238,.28);box-shadow:0 0 20px rgba(34,211,238,.3);transform:translateY(-1px)}
+.hint{font-size:11.5px;color:#64748b}
+.cursor{position:absolute;left:0;top:0;width:22px;height:22px;z-index:50;pointer-events:none;transform:translate(-100px,-100px);transition:transform .7s cubic-bezier(.4,0,.2,1);filter:drop-shadow(0 0 6px rgba(34,211,238,.9))}
+.term{background:#020617;border:1px solid rgba(94,124,180,.3);border-radius:10px;padding:16px 18px;font-family:var(--mono);font-size:12.5px;line-height:1.9;color:#94a3b8;min-height:170px;position:relative}
+.term .pr{color:var(--green)}.term .cmd{color:#e2e8f0}.term .ok{color:var(--green)}.term .warn{color:var(--amber)}.term .dim{color:#64748b}
+.nodes{display:flex;align-items:center;justify-content:center;gap:0;flex-wrap:wrap;padding:10px 0}
+.node{padding:9px 16px;border-radius:9px;font-size:12px;font-weight:600;border:1px solid rgba(94,124,180,.4);background:rgba(15,23,42,.9);color:#cbd5e1;transition:.35s;text-align:center;line-height:1.3}
+.node small{display:block;font-size:9.5px;font-weight:400;color:#64748b}
+.node.active{border-color:var(--cyan);color:#fff;box-shadow:0 0 24px rgba(34,211,238,.4);transform:scale(1.05)}
+.node.done{border-color:rgba(74,222,128,.6);color:var(--green)}
+.node.fail{border-color:rgba(251,113,133,.6);color:var(--red)}
+.arrow{color:#475569;padding:0 7px;font-size:14px}
+.reveal{opacity:0;transform:translateY(24px);transition:opacity .7s,transform .7s}
+.reveal.vis{opacity:1;transform:none}
+footer{border-top:1px solid var(--border);padding:30px 24px 60px;text-align:center;color:#475569;font-size:12.5px;max-width:1180px;margin:0 auto}
+@media(max-width:820px){.wrap{padding:0 14px 80px}.hero{padding:44px 16px 30px}.lesson{padding:20px 16px}.stage{padding:16px 12px 80px}.subtitle{position:static;margin-top:14px;left:auto;right:auto;bottom:auto}.topnav-inner{padding:10px 14px}.btn-back span{display:none}.btn-back{padding:6px 8px}}
+@media(prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;transition-duration:.01ms!important}}
+</style>
+</head>
+<body>
+<div class="bg-grid"></div><div class="bg-glow"></div><div class="progress" id="progress"></div>
+
+<nav class="topnav">
+  <div class="topnav-inner">
+    <span class="brand">💾 SSD 测试工程化</span>
+    <div class="nav-links">
+      <a href="#ch-basic">为什么需要工程化</a>
+      <a href="#ch-mid">可复现的测试台</a>
+      <a href="#ch-high">数据完整性与稳定性</a>
+      <a href="#ch-expert">CI 门禁与自动化</a>
+    </div>
+    <a href="javascript:history.back()" class="btn-back" title="返回上一级">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"></polyline></svg>
+      <span>返回</span>
+    </a>
+  </div>
+</nav>
+
+<header class="hero">
+  <div class="badge">Engineering · Reproducible · Gate</div>
+  <h1>SSD 测试工程化</h1>
+  <p>跑分只是起点。工程化测试要回答的是：在不同时间、不同机器、不同人执行，结果是否可比？退化能否自动发现？上线前有没有一道不可绕过的门禁？从 SNIA 稳态判定到 fio 自动化与 CI 集成，构建一套可信的 SSD 测试体系。</p>
+  <div class="stats">
+    <div class="stat"><b>10</b><span>核心场景</span></div>
+    <div class="stat"><b>4</b><span>工程化阶梯</span></div>
+    <div class="stat"><b>100%</b><span>可复现设计</span></div>
+  </div>
+</header>
+
+<div class="wrap">
+
+<!-- ================= 01 为什么需要工程化 ================= -->
+<section class="chapter" id="ch-basic" data-level="basic">
+  <div class="chapter-head reveal"><span class="chapter-tag">LEVEL 01</span><h2>为什么跑分不等于工程化</h2></div>
+  <p class="chapter-sub reveal">目标：理解“爆发性能”与“稳态性能”的区别，以及 SNIA PTS 为什么要求预处理和测量窗口。没有稳态约束的 SSD 测试，数字再好看也不可比较。</p>
+
+  <article class="lesson reveal">
+    <h3><span class="no">01</span>新盘跑分为什么不可信：FOB 与稳态的鸿沟</h3>
+    <p class="lead">一块全新出厂的 SSD（Fresh Out of Box, FOB），内部闪存是“干净”的：没有历史数据，垃圾回收（GC）尚未介入，写入不需要先腾地方。此时跑分得到的数字是<strong>爆发性能</strong>，不代表它在真实负载下的持续表现[reference:0]。</p>
+    <p>随着写入持续，盘内数据变“脏”，GC 开始频繁搬运数据，写入性能会下降到一个相对稳定的区间——这就是<strong>稳态（Steady State）</strong>。企业级 SSD 的规格书数据，必须来自稳态区间，而不是 FOB 的短暂高点[reference:1]。</p>
+    <table>
+      <thead><tr><th>阶段</th><th>特征</th><th>能否作为工程化依据</th></tr></thead>
+      <tbody>
+        <tr><td><strong>FOB（新盘）</strong></td><td>GC 未介入，SLC 缓存充足，数字虚高</td><td>否，仅供粗略参考</td></tr>
+        <tr><td><strong>过渡期</strong></td><td>缓存耗尽，GC 开始工作，性能波动大</td><td>否，不稳定</td></tr>
+        <tr><td><strong>稳态</strong></td><td>GC 进入稳定节奏，性能区间可预测</td><td><strong>是，工程化测试的唯一合法数据源</strong></td></tr>
+      </tbody>
+    </table>
+    <div class="callout warn"><b>“跑分高”和“持续好”是两件事</b>消费级评测常展示 FOB 峰值，而工程化场景（数据库、虚拟化、AI 训练）关心的是稳态下的 IOPS 底线和尾延迟。两者不能混为一谈。</div>
+    <div class="scene" id="sc1">
+      <div class="scene-top"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span class="st">scene_01.fob_vs_steady</span><span class="lv b">基础</span></div>
+      <div class="stage">
+        <div class="nodes" style="margin-bottom:16px">
+          <div class="node" id="s1-fob">FOB<small>爆发 · 数字虚高</small></div>
+          <span class="arrow">→ 持续写入 →</span>
+          <div class="node" id="s1-trans">过渡期<small>GC 介入 · 波动</small></div>
+          <span class="arrow">→ 收敛 →</span>
+          <div class="node" id="s1-steady">稳态<small>可预测 · 可用作依据</small></div>
+        </div>
+        <div class="term" id="s1-term"><span class="pr">>>></span> <span class="cmd" id="s1-cmd"></span><span id="s1-caret" style="color:var(--cyan)">▌</span><div id="s1-out" style="margin-top:10px"></div></div>
+        <div class="cursor" id="s1-cursor"><svg width="22" height="22" viewBox="0 0 24 24"><path d="M4 2 L4 19 L9.5 13.5 L12.5 20 L15.5 18.5 L12.5 12 L19.5 12 Z" fill="#fff" stroke="#0f172a" stroke-width="1.2"/></svg></div>
+        <div class="subtitle" id="s1-sub">准备开始…</div>
+      </div>
+      <div class="scene-foot"><button class="replay" data-sc="sc1">▶ 重播演示</button></div>
+    </div>
+  </article>
+
+  <article class="lesson reveal">
+    <h3><span class="no">02</span>SNIA PTS 稳态判定：不是“感觉稳了”，而是数学收敛</h3>
+    <p class="lead">SNIA 固态存储性能测试规范（SSS PTS）的核心贡献，是把“稳态”从一个模糊的定性描述，变成了<strong>可计算、可复现的判定条件</strong>。</p>
+    <p>判定的基本方式是：将测试按轮次（Round）运行，每轮记录性能值，然后取最近 <strong>5 轮</strong> 构成一个<strong>测量窗口（Measurement Window）</strong>。在这个窗口内，同时满足两个条件才认为进入稳态[reference:2][reference:3]：</p>
+    <pre class="code-block"><code><span class="cmt"># SNIA 稳态判定（简化表述）</span>
+窗口内性能数据的线性拟合斜率绝对值 ≤ 10%
+且
+窗口内 (最大值 − 最小值) ≤ 平均值 × 10%</code></pre>
+    <p>工程化测试工具（如 SNIA 认证测试套件）会持续运行轮次，直到满足上述条件，然后只截取稳态窗口内的数据作为正式结果。如果始终无法收敛，报告必须明确声明“未达到稳态”[reference:4]。</p>
+    <div class="callout tip"><b>为什么是 5 轮？</b>单轮数据可能受 GC 周期偶然影响。连续多轮收敛，才能排除偶发波动，确认性能进入了可预测的稳定节奏。</div>
+    <div class="scene" id="sc2">
+      <div class="scene-top"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span class="st">scene_02.snia_steadystate</span><span class="lv b">基础</span></div>
+      <div class="stage">
+        <div class="term" id="s2-term"><span class="pr">PTS></span> <span class="cmd" id="s2-cmd"></span><span id="s2-caret" style="color:var(--cyan)">▌</span><div id="s2-out" style="margin-top:10px"></div></div>
+        <div class="cursor" id="s2-cursor"><svg width="22" height="22" viewBox="0 0 24 24"><path d="M4 2 L4 19 L9.5 13.5 L12.5 20 L15.5 18.5 L12.5 12 L19.5 12 Z" fill="#fff" stroke="#0f172a" stroke-width="1.2"/></svg></div>
+        <div class="subtitle" id="s2-sub">准备开始…</div>
+      </div>
+      <div class="scene-foot"><button class="replay" data-sc="sc2">▶ 重播演示</button></div>
+    </div>
+  </article>
+</section>
+
+<!-- ================= 02 可复现的测试台 ================= -->
+<section class="chapter" id="ch-mid" data-level="mid">
+  <div class="chapter-head reveal"><span class="chapter-tag">LEVEL 02</span><h2>搭建可复现的测试台</h2></div>
+  <p class="chapter-sub reveal">目标：掌握 Purge、预处理、fio 参数固定、混合负载建模。让任何人在任何机器上按同一套步骤执行，都能得到可比较的结果。</p>
+
+  <article class="lesson reveal">
+    <h3><span class="no">03</span>第一步永远是 Purge，不是直接跑 fio</h3>
+    <p class="lead">工程化测试的起点必须是<strong>已知状态</strong>。上一轮测试残留的数据和 FTL 映射，会直接影响下一轮的结果。SNIA 流程的第一步就是 Purge——将设备恢复到接近“从未写入”的状态[reference:5]。</p>
+    <ul>
+      <li><strong>NVMe</strong>：使用 <code>nvme format</code> 或 <code>nvme sanitize</code>。</li>
+      <li><strong>SATA</strong>：使用 <code>hdparm --security-erase</code> 或厂商工具。</li>
+      <li><strong>虚拟机/云盘</strong>：通常没有设备级 Purge 权限，退而求其次，用 <strong>全盘顺序写</strong> 覆盖历史状态，作为工程化场景下的替代起点。</li>
+    </ul>
+    <div class="callout danger"><b>Purge 会彻底清除盘上数据</b>务必确认目标盘是专用测试盘，绝不要在存有业务数据的盘上执行。工程化测试环境应当将“测试盘”与“数据盘”物理或逻辑隔离。</div>
+    <div class="scene" id="sc3">
+      <div class="scene-top"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span class="st">scene_03.purge</span><span class="lv m">进阶</span></div>
+      <div class="stage">
+        <div class="nodes" style="margin-bottom:16px">
+          <div class="node" id="s3-purge">Purge<small>恢复接近出厂状态</small></div>
+          <span class="arrow">→</span>
+          <div class="node" id="s3-pre">预处理<small>写入历史数据</small></div>
+          <span class="arrow">→</span>
+          <div class="node" id="s3-test">正式测量<small>稳态窗口内取数</small></div>
+        </div>
+        <div class="term" id="s3-term"><span class="pr">$</span> <span class="cmd" id="s3-cmd"></span><span id="s3-caret" style="color:var(--cyan)">▌</span><div id="s3-out" style="margin-top:10px"></div></div>
+        <div class="cursor" id="s3-cursor"><svg width="22" height="22" viewBox="0 0 24 24"><path d="M4 2 L4 19 L9.5 13.5 L12.5 20 L15.5 18.5 L12.5 12 L19.5 12 Z" fill="#fff" stroke="#0f172a" stroke-width="1.2"/></svg></div>
+        <div class="subtitle" id="s3-sub">准备开始…</div>
+      </div>
+      <div class="scene-foot"><button class="replay" data-sc="sc3">▶ 重播演示</button></div>
+    </div>
+  </article>
+
+  <article class="lesson reveal">
+    <h3><span class="no">04</span>预处理：写入足够的历史，让 GC 进入工作节奏</h3>
+    <p class="lead">Purge 之后设备是“干净”的，但这恰恰不是稳态。需要<strong>人为写入大量数据</strong>，让 FTL 映射表被填充、垃圾回收开始周期性运转、预留空间（OP）被合理分配——这才是真实使用后的状态[reference:6]。</p>
+    <p>SNIA 的负载无关预填充（WIPC）要求用 <strong>128KiB 顺序写</strong>覆盖全盘 <strong>2 倍用户容量</strong>，且写入过程不能中断[reference:7]。对于大容量企业级盘，这通常需要数小时甚至更久。工程化场景下，可以按容量和测试目标调整预处理强度，但<strong>必须记录预处理参数</strong>，否则结果不可复现。</p>
+    <div class="callout warn"><b>不要跳过预处理直接跑“稳态测试”</b>没有经过预处理的盘，进入稳态所需的时间和最终稳态值都可能不同。跳过预处理，等于放弃了结果的可比性。</div>
+    <div class="scene" id="sc4">
+      <div class="scene-top"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span class="st">scene_04.precondition</span><span class="lv m">进阶</span></div>
+      <div class="stage">
+        <div class="term" id="s4-term"><span class="pr">fio></span> <span class="cmd" id="s4-cmd"></span><span id="s4-caret" style="color:var(--cyan)">▌</span><div id="s4-out" style="margin-top:10px"></div></div>
+        <div class="cursor" id="s4-cursor"><svg width="22" height="22" viewBox="0 0 24 24"><path d="M4 2 L4 19 L9.5 13.5 L12.5 20 L15.5 18.5 L12.5 12 L19.5 12 Z" fill="#fff" stroke="#0f172a" stroke-width="1.2"/></svg></div>
+        <div class="subtitle" id="s4-sub">准备开始…</div>
+      </div>
+      <div class="scene-foot"><button class="replay" data-sc="sc4">▶ 重播演示</button></div>
+    </div>
+  </article>
+
+  <article class="lesson reveal">
+    <h3><span class="no">05</span>fio 工程化参数：固定它，记录它，不要随意改</h3>
+    <p class="lead">工程化测试的 fio 命令不是“随手敲的”，而是一份<strong>可版本化、可复现的配置</strong>。以下几个参数决定了测试的物理含义，必须固定并写入文档。</p>
+    <table>
+      <thead><tr><th>参数</th><th>工程化取值建议</th><th>为什么必须固定</th></tr></thead>
+      <tbody>
+        <tr><td><code>ioengine</code></td><td><code>libaio</code> 或 <code>io_uring</code></td><td>异步引擎决定并发方式；<code>io_uring</code> 更贴近新内核的高并发形态[reference:8]</td></tr>
+        <tr><td><code>direct=1</code></td><td><strong>必须</strong></td><td>绕过页缓存。不加这一项，测的是内存速度，不是盘的速度[reference:9]</td></tr>
+        <tr><td><code>rw</code> / <code>rwmixread</code></td><td>按业务建模，如 <code>rw=randrw rwmixread=70</code></td><td>混合读写比例决定了 GC 压力和写放大，是稳态行为的核心驱动</td></tr>
+        <tr><td><code>bs</code></td><td>4k / 128k / 1M</td><td>块大小直接决定 IOPS 与带宽的换算关系，不可混用</td></tr>
+        <tr><td><code>iodepth</code> / <code>numjobs</code></td><td>按并发模型选择，并记录组合</td><td><code>QD32×1job</code> 与 <code>QD1×32jobs</code> 的压力形态不同，结果不可直接比较[reference:11]</td></tr>
+        <tr><td><code>runtime</code> + <code>time_based</code></td><td>至少覆盖多个 GC 周期</td><td>短时间跑完可能采样在过渡期，无法反映稳态</td></tr>
+      </tbody>
+    </table>
+    <pre class="code-block"><code><span class="cmt"># 工程化随机写模板（示例，参数需按项目固定）</span>
+fio --name=eng_randwrite \
+  --filename=/mnt/test_ssd/fio.dat \
+  --ioengine=io_uring --direct=1 \
+  --rw=randwrite --bs=4k \
+  --iodepth=32 --numjobs=4 \
+  --size=20G --runtime=300 --time_based \
+  --group_reporting --output-format=json</code></pre>
+    <div class="callout tip"><b>把 fio 命令存成版本化文件</b>不要把参数写在聊天记录或临时脚本里。每个测试场景对应一个 <code>.fio</code> job 文件，提交到 Git，代码审查，变更留痕。这是“可复现”的最低要求。</div>
+    <div class="scene" id="sc5">
+      <div class="scene-top"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span class="st">scene_05.fio_params</span><span class="lv m">进阶</span></div>
+      <div class="stage">
+        <div class="term" id="s5-term"><span class="pr">fio></span> <span class="cmd" id="s5-cmd"></span><span id="s5-caret" style="color:var(--cyan)">▌</span><div id="s5-out" style="margin-top:10px"></div></div>
+        <div class="cursor" id="s5-cursor"><svg width="22" height="22" viewBox="0 0 24 24"><path d="M4 2 L4 19 L9.5 13.5 L12.5 20 L15.5 18.5 L12.5 12 L19.5 12 Z" fill="#fff" stroke="#0f172a" stroke-width="1.2"/></svg></div>
+        <div class="subtitle" id="s5-sub">准备开始…</div>
+      </div>
+      <div class="scene-foot"><button class="replay" data-sc="sc5">▶ 重播演示</button></div>
+    </div>
+  </article>
+</section>
+
+<!-- ================= 03 数据完整性与稳定性 ================= -->
+<section class="chapter" id="ch-high" data-level="high">
+  <div class="chapter-head reveal"><span class="chapter-tag">LEVEL 03</span><h2>数据完整性与长时间稳定性</h2></div>
+  <p class="chapter-sub reveal">目标：引入 <code>verify</code> 校验、QoS 尾延迟指标、Kubernetes CSI 场景。性能之外，工程化测试必须回答“数据会不会悄悄损坏”和“长时间运行会不会掉盘”。</p>
+
+  <article class="lesson reveal">
+    <h3><span class="no">06</span>用 fio verify 做数据完整性静默校验</h3>
+    <p class="lead">性能测试只关心“快不快”，不关心“写进去的和读出来的是不是同一份数据”。fio 的 <code>verify</code> 选项在写入后读回校验，能捕捉到静默数据损坏（silent data corruption）。</p>
+    <p><code>verify=crc32c</code> 是工程化场景中最常用的校验方式：它在硬件支持时使用 SSE4.2 或 ARM CRC 指令加速，否则回退到软件实现，兼顾速度与可靠性。</p>
+    <pre class="code-block"><code><span class="cmt"># 写入并校验，发现不一致立即终止</span>
+fio --name=integrity \
+  --filename=/mnt/test_ssd/verify.dat \
+  --ioengine=libaio --direct=1 \
+  --rw=randwrite --bs=4k --size=5G \
+  --verify=crc32c --verify_fatal=1 \
+  --do_verify=1 --runtime=600 --time_based</code></pre>
+    <p>关键参数：<code>--verify=crc32c</code> 指定校验算法；<code>--do_verify=1</code> 确保执行校验阶段；<code>--verify_fatal=1</code> 让第一次校验失败就停止，避免坏块被后续写入覆盖。</p>
+    <div class="callout danger"><b>数据完整性测试必须在专用测试盘/测试文件上进行</b>写入模式会覆盖目标区域。切勿指向生产数据路径。工程化流程中，这一项通常与性能测试分离，使用独立的时间窗口。</div>
+    <div class="scene" id="sc6">
+      <div class="scene-top"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span class="st">scene_06.verify</span><span class="lv h">高级</span></div>
+      <div class="stage">
+        <div class="term" id="s6-term"><span class="pr">fio></span> <span class="cmd" id="s6-cmd"></span><span id="s6-caret" style="color:var(--cyan)">▌</span><div id="s6-out" style="margin-top:10px"></div></div>
+        <div class="cursor" id="s6-cursor"><svg width="22" height="22" viewBox="0 0 24 24"><path d="M4 2 L4 19 L9.5 13.5 L12.5 20 L15.5 18.5 L12.5 12 L19.5 12 Z" fill="#fff" stroke="#0f172a" stroke-width="1.2"/></svg></div>
+        <div class="subtitle" id="s6-sub">准备开始…</div>
+      </div>
+      <div class="scene-foot"><button class="replay" data-sc="sc6">▶ 重播演示</button></div>
+    </div>
+  </article>
+
+  <article class="lesson reveal">
+    <h3><span class="no">07</span>QoS 尾延迟：工程化场景真正关心的数字</h3>
+    <p class="lead">平均值会掩盖问题。数据库和虚拟化平台对<strong>尾延迟</strong>极其敏感：99.99% 的请求在某个阈值内完成，剩下 0.01% 的长尾可能拖垮整个业务。这就是 QoS（服务质量）指标的意义[reference:13]。</p>
+    <p>fio 的结果中，不要只看 <code>clat</code> 的平均值。打开百分位报告，关注 <strong>p99</strong>、<strong>p99.9</strong> 甚至 <strong>p99.99</strong>。如果平均值很漂亮但 p99.9 出现数量级跳变，说明稳态尚未真正稳定，或者盘的内部管理出现了周期性卡顿。</p>
+    <pre class="code-block"><code><span class="cmt"># fio 输出中的延迟分布（示意）</span>
+clat (usec): min=45, max=18200, avg=120, stdev=380
+  p50=95, p90=140, p99=480, p99.9=1200, p99.99=8500</code></pre>
+    <div class="callout warn"><b>QoS 必须在稳态下测量</b>过渡期的尾延迟可能因为 GC 剧烈介入而异常偏高或偏低。只有稳态窗口内的百分位数据，才具有工程化参考价值。</div>
+    <div class="scene" id="sc7">
+      <div class="scene-top"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span class="st">scene_07.qos</span><span class="lv h">高级</span></div>
+      <div class="stage">
+        <div class="term" id="s7-term"><span class="pr">>>></span> <span class="cmd" id="s7-cmd"></span><span id="s7-caret" style="color:var(--cyan)">▌</span><div id="s7-out" style="margin-top:10px"></div></div>
+        <div class="cursor" id="s7-cursor"><svg width="22" height="22" viewBox="0 0 24 24"><path d="M4 2 L4 19 L9.5 13.5 L12.5 20 L15.5 18.5 L12.5 12 L19.5 12 Z" fill="#fff" stroke="#0f172a" stroke-width="1.2"/></svg></div>
+        <div class="subtitle" id="s7-sub">准备开始…</div>
+      </div>
+      <div class="scene-foot"><button class="replay" data-sc="sc7">▶ 重播演示</button></div>
+    </div>
+  </article>
+
+  <article class="lesson reveal">
+    <h3><span class="no">08</span>Kubernetes CSI 场景：在编排层做可复现的存储测试</h3>
+    <p class="lead">现代基础设施越来越多地以 Kubernetes 为运行底座。测试对象不再是裸盘，而是通过 <strong>CSI（容器存储接口）</strong> 暴露的 PVC。工程化测试需要在 Pod 内挂载卷，用 Job 运行 fio，并确保每次测试的存储类（StorageClass）和卷配置一致[reference:14]。</p>
+    <pre class="code-block"><code><span class="cmt"># benchmark-job.yaml（骨架）</span>
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: fio-ssd-benchmark
+spec:
+  template:
+    spec:
+      containers:
+      - name: fio
+        image: <fio-image>
+        command: ["fio", "--name=csi-test", "--filename=/data/fio.dat",
+                  "--ioengine=libaio", "--direct=1", "--rw=randwrite",
+                  "--bs=4k", "--iodepth=32", "--numjobs=4",
+                  "--runtime=300", "--time_based", "--output-format=json"]
+        volumeMounts:
+        - name: data
+          mountPath: /data
+      volumes:
+      - name: data
+        persistentVolumeClaim:
+          claimName: ssd-test-pvc</code></pre>
+    <p>工程化要点：<strong>StorageClass 固定</strong>（如 <code>ssd-rwo</code>）、<strong>PVC 大小固定</strong>、<strong>Job 资源限制固定</strong>（CPU/内存会影响 fio 自身性能）。把 YAML 纳入 Git，每次测试用同一个 manifest 部署，才能在不同集群/不同时间得到可比结果。</p>
+    <div class="scene" id="sc8">
+      <div class="scene-top"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span class="st">scene_08.k8s_csi</span><span class="lv h">高级</span></div>
+      <div class="stage">
+        <div class="nodes" style="margin-bottom:16px">
+          <div class="node" id="s8-pvc">PVC<small>StorageClass 固定</small></div>
+          <span class="arrow">→ 挂载 →</span>
+          <div class="node" id="s8-pod">Fio Pod<small>参数版本化</small></div>
+          <span class="arrow">→ 输出 →</span>
+          <div class="node" id="s8-json">JSON 结果<small>可解析 · 可比较</small></div>
+        </div>
+        <div class="term" id="s8-term"><span class="pr">$</span> <span class="cmd" id="s8-cmd"></span><span id="s8-caret" style="color:var(--cyan)">▌</span><div id="s8-out" style="margin-top:10px"></div></div>
+        <div class="cursor" id="s8-cursor"><svg width="22" height="22" viewBox="0 0 24 24"><path d="M4 2 L4 19 L9.5 13.5 L12.5 20 L15.5 18.5 L12.5 12 L19.5 12 Z" fill="#fff" stroke="#0f172a" stroke-width="1.2"/></svg></div>
+        <div class="subtitle" id="s8-sub">准备开始…</div>
+      </div>
+      <div class="scene-foot"><button class="replay" data-sc="sc8">▶ 重播演示</button></div>
+    </div>
+  </article>
+</section>
+
+<!-- ================= 04 CI 门禁与自动化 ================= -->
+<section class="chapter" id="ch-expert" data-level="expert">
+  <div class="chapter-head reveal"><span class="chapter-tag">LEVEL 04</span><h2>CI 门禁与自动化</h2></div>
+  <p class="chapter-sub reveal">目标：把 fio 的 JSON 输出解析成机器可读的指标，定义阈值，接入流水线。让性能退化在合并请求阶段就被阻断，而不是上线后才发现。</p>
+
+  <article class="lesson reveal">
+    <h3><span class="no">09</span>从 JSON 到门禁：可解析的结果才是工程化结果</h3>
+    <p class="lead">人在终端里肉眼看 <code>fio</code> 的文本输出，无法自动化。工程化的前提是让 fio 输出 <strong>JSON</strong>（<code>--output-format=json</code>），然后用脚本（Python / jq / Go）提取 IOPS、带宽、p99 延迟等字段，与基线或阈值比较。</p>
+    <p>fio 的 JSON 结构中，每个 job 的结果包含 <code>read</code> 和 <code>write</code> 两个方向，分别有 <code>iops</code>、<code>bw</code>、<code>clat_ns</code>（含 <code>percentile</code> 字段）。解析后，门禁脚本只需要回答一个问题：<strong>关键指标是否在允许范围内</strong>[reference:15]。</p>
+    <pre class="code-block"><code><span class="cmt"># 用 jq 提取 4K 随机写的 p99 延迟（纳秒→微秒）</span>
+jq '.jobs[0].write.clat_ns.percentile["99.000000"] / 1000' result.json
+
+<span class="cmt"># 提取 IOPS</span>
+jq '.jobs[0].write.iops' result.json</code></pre>
+    <div class="callout tip"><b>基线可以来自“金盘”或“金构建”</b>门禁不一定需要一个理论值。可以用一块已知良好的同型号盘、或上一次通过测试的构建结果作为基线，设定“退化不超过 X% 即通过”。这比硬编码绝对值更贴近实际运维。</div>
+    <div class="scene" id="sc9">
+      <div class="scene-top"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span class="st">scene_09.json_parse</span><span class="lv e">精通</span></div>
+      <div class="stage">
+        <div class="term" id="s9-term"><span class="pr">$</span> <span class="cmd" id="s9-cmd"></span><span id="s9-caret" style="color:var(--cyan)">▌</span><div id="s9-out" style="margin-top:10px"></div></div>
+        <div class="cursor" id="s9-cursor"><svg width="22" height="22" viewBox="0 0 24 24"><path d="M4 2 L4 19 L9.5 13.5 L12.5 20 L15.5 18.5 L12.5 12 L19.5 12 Z" fill="#fff" stroke="#0f172a" stroke-width="1.2"/></svg></div>
+        <div class="subtitle" id="s9-sub">准备开始…</div>
+      </div>
+      <div class="scene-foot"><button class="replay" data-sc="sc9">▶ 重播演示</button></div>
+    </div>
+  </article>
+
+  <article class="lesson reveal">
+    <h3><span class="no">10</span>CI 流水线中的 SSD 门禁：阻断而不是提醒</h3>
+    <p class="lead">工程化测试的终点是<strong>自动化决策</strong>。流水线中执行 fio → 解析 JSON → 与阈值比较 → 超标则非零退出，阻断合并或发布。以下是一个最小可用的门禁脚本骨架（Python）。</p>
+    <pre class="code-block"><code><span class="cmt"># gate.py — 最小 SSD 门禁</span>
+import json, sys
+
+with open("result.json") as f:
+    data = json.load(f)
+
+job = data["jobs"][0]
+iops = job["write"]["iops"]
+p99_ns = job["write"]["clat_ns"]["percentile"]["99.000000"]
+p99_us = p99_ns / 1000
+
+MIN_IOPS = 150_000
+MAX_P99_US = 800
+
+if iops < MIN_IOPS:
+    print(f"FAIL: IOPS {iops} < {MIN_IOPS}")
+    sys.exit(1)
+
+if p99_us > MAX_P99_US:
+    print(f"FAIL: p99 {p99_us}us > {MAX_P99_US}us")
+    sys.exit(1)
+
+print(f"PASS: IOPS={iops}, p99={p99_us}us")</code></pre>
+    <p>流水线侧只需要一条命令：<code>python gate.py</code>。退出码非零，CI 自动失败。阈值放在代码库中，变更需要评审——这样“性能标准”本身也成了受版本控制的工程资产。</p>
+    <table>
+      <thead><tr><th>门禁层级</th><th>运行时机</th><th>建议严格度</th></tr></thead>
+      <tbody>
+        <tr><td><strong>PR 冒烟</strong></td><td>每次合并请求</td><td>低精度、短时长，主要拦截“明显异常”</td></tr>
+        <tr><td><strong>Nightly 回归</strong></td><td>每日定时</td><td>完整预处理 + 稳态窗口，与基线对比</td></tr>
+        <tr><td><strong>发布前验收</strong></td><td>版本发布前</td><td>最严格，包含 QoS 尾延迟与完整性校验</td></tr>
+      </tbody>
+    </table>
+    <div class="callout danger"><b>不要用 PR 冒烟的短测试去卡生产级阈值</b>PR 环境的共享 runner、短时长、弱预处理都会让数字波动。分层设置阈值，避免门禁变成“狼来了”。</div>
+    <div class="scene" id="sc10">
+      <div class="scene-top"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span class="st">scene_10.gate</span><span class="lv e">精通</span></div>
+      <div class="stage">
+        <div class="term" id="s10-term"><span class="pr">CI></span> <span class="cmd" id="s10-cmd"></span><span id="s10-caret" style="color:var(--cyan)">▌</span><div id="s10-out" style="margin-top:10px"></div></div>
+        <div class="cursor" id="s10-cursor"><svg width="22" height="22" viewBox="0 0 24 24"><path d="M4 2 L4 19 L9.5 13.5 L12.5 20 L15.5 18.5 L12.5 12 L19.5 12 Z" fill="#fff" stroke="#0f172a" stroke-width="1.2"/></svg></div>
+        <div class="subtitle" id="s10-sub">准备开始…</div>
+      </div>
+      <div class="scene-foot"><button class="replay" data-sc="sc10">▶ 重播演示</button></div>
+    </div>
+  </article>
+
+  <article class="lesson reveal">
+    <h3>工程化检查清单</h3>
+    <div class="callout tip" style="font-size:14px">
+      <b>在把任何 SSD 测试结果写进报告或接入门禁之前，逐项确认</b>
+      ☐ Purge 已执行，或明确记录了替代起点<br>
+      ☐ 预处理参数（写入量、块大小、是否 2× 容量）已记录且可复现<br>
+      ☐ fio job 文件已纳入 Git，关键参数（ioengine、direct、bs、rw、QD、numjobs、runtime）固定<br>
+      ☐ 结果来自稳态窗口，而非过渡期<br>
+      ☐ 同时记录了 IOPS/带宽、平均值、p99/p99.9 延迟<br>
+      ☐ 数据完整性测试与性能测试使用独立的时间窗口和测试目标<br>
+      ☐ Kubernetes 场景中 StorageClass、PVC 大小、资源限制固定<br>
+      ☐ fio 输出为 JSON，门禁脚本可解析且已定义分层阈值<br>
+      ☐ 门禁失败会阻断流水线，而不是仅发送通知
+    </div>
+  </article>
+</section>
+
+</div>
+
+<footer>SSD 测试工程化 · 场景动画为内嵌 CSS/JS 实时演示 · 建议使用最新版 Chrome / Edge / Safari 阅读</footer>
+
+<script>
+(function(){
+"use strict";
+const sleep = ms => new Promise(r=>setTimeout(r,ms));
+function stage(sel){
+  const root = document.querySelector(sel);
+  return {
+    root,cur:root.querySelector('.cursor'),sub:root.querySelector('.subtitle'),
+    async say(t){this.sub.textContent=t;},
+    async moveTo(el,ms=650){
+      if(!el)return;const sr=root.getBoundingClientRect(),r=el.getBoundingClientRect();
+      const x=r.left-sr.left+r.width*0.55,y=r.top-sr.top+r.height*0.55;
+      this.cur.style.transitionDuration=ms+'ms';
+      this.cur.style.transform=`translate(${x}px, ${y}px)`;
+      this.cur.style.setProperty('--tf',`translate(${x}px, ${y}px)`);
+      await sleep(ms);
+    }
+  };
+}
+
+async function sc1(){
+  const s=stage('#sc1');const fob=document.getElementById('s1-fob'),trans=document.getElementById('s1-trans'),steady=document.getElementById('s1-steady');
+  const cmd=document.getElementById('s1-cmd'),out=document.getElementById('s1-out');
+  [fob,trans,steady].forEach(n=>n.classList.remove('active','done'));cmd.textContent='';out.innerHTML='';
+  await s.say('新盘 FOB：GC 尚未介入，数字是爆发值。');await s.moveTo(fob,500);fob.classList.add('active');await sleep(500);fob.classList.remove('active');fob.classList.add('done');
+  await s.say('持续写入后 GC 开始工作，性能进入波动过渡期。');await s.moveTo(trans,500);trans.classList.add('active');await sleep(500);trans.classList.remove('active');trans.classList.add('done');
+  await s.say('最终收敛到稳态。只有稳态数据才可用于工程化比较。');await s.moveTo(steady,500);steady.classList.add('active');await sleep(500);
+  await s.moveTo(cmd,400);const c='FOB    : 820K IOPS  ← 不可作为依据\n稳态   : 380K IOPS  ← 工程化唯一合法数据源';
+  for(const ch of c){cmd.textContent+=ch;await sleep(30);}await sleep(200);out.innerHTML='<span class="warn">规格书数字来自稳态，不是 FOB 峰值</span>';
+  steady.classList.remove('active');steady.classList.add('done');
+}
+
+async function sc2(){
+  const s=stage('#sc2');const cmd=document.getElementById('s2-cmd'),out=document.getElementById('s2-out');cmd.textContent='';out.innerHTML='';
+  await s.moveTo(cmd,400);
+  const c='Round 18 : 382K IOPS\nRound 19 : 379K IOPS\nRound 20 : 385K IOPS\nRound 21 : 378K IOPS\nRound 22 : 381K IOPS\n→ 窗口(18-22): Slope=2.1%  Range=1.8%  ✔ 稳态';
+  for(const ch of c){cmd.textContent+=ch;await sleep(25);}await sleep(200);
+  out.innerHTML='<span class="ok">Slope ≤ 10% 且 Range ≤ 平均值×10% → 判定进入稳态</span>';
+  await s.say('SNIA 用最近 5 轮构成测量窗口，满足数学条件才截取正式结果。');
+}
+
+async function sc3(){
+  const s=stage('#sc3');const purge=document.getElementById('s3-purge'),pre=document.getElementById('s3-pre'),test=document.getElementById('s3-test');
+  const cmd=document.getElementById('s3-cmd'),out=document.getElementById('s3-out');
+  [purge,pre,test].forEach(n=>n.classList.remove('active','done'));cmd.textContent='';out.innerHTML='';
+  await s.say('工程化测试的第一步永远是 Purge，恢复到接近出厂状态。');await s.moveTo(purge,500);purge.classList.add('active');await sleep(500);purge.classList.remove('active');purge.classList.add('done');
+  await s.say('然后进行预处理，写入足够的历史数据。');await s.moveTo(pre,500);pre.classList.add('active');await sleep(500);pre.classList.remove('active');pre.classList.add('done');
+  await s.say('最后才进入正式测量，取稳态窗口内的数据。');await s.moveTo(test,500);test.classList.add('active');await sleep(500);
+  await s.moveTo(cmd,400);const c='$ nvme format /dev/nvme0n1 --ses=1\n✔ 设备已恢复到已知状态';
+  for(const ch of c){cmd.textContent+=ch;await sleep(30);}await sleep(200);out.innerHTML='<span class="ok">Purge 完成，起点可复现</span>';
+  test.classList.remove('active');test.classList.add('done');
+}
+
+async function sc4(){
+  const s=stage('#sc4');const cmd=document.getElementById('s4-cmd'),out=document.getElementById('s4-out');cmd.textContent='';out.innerHTML='';
+  await s.say('预处理：顺序写覆盖 2 倍用户容量，让 GC 进入工作节奏。');
+  await s.moveTo(cmd,400);
+  const c='fio --name=precondition \\\n  --filename=/mnt/test/pre.dat \\\n  --rw=write --bs=128k --size=2T \\\n  --direct=1 --ioengine=libaio\n\n✔ 预处理完成，写入量 = 2 × 用户容量';
+  for(const ch of c){cmd.textContent+=ch;await sleep(20);}await sleep(200);
+  out.innerHTML='<span class="ok">GC 已介入，FTL 映射已填充，进入可测状态</span>';
+  await s.say('预处理参数必须记录。跳过预处理，稳态结果不可比。');
+}
+
+async function sc5(){
+  const s=stage('#sc5');const cmd=document.getElementById('s5-cmd'),out=document.getElementById('s5-out');cmd.textContent='';out.innerHTML='';
+  await s.say('固定 fio 参数：ioengine、direct、bs、rw、QD、numjobs。');
+  await s.moveTo(cmd,400);
+  const c='--ioengine=io_uring   ← 异步，贴近新内核\n--direct=1           ← 绕过缓存，必须\n--rw=randrw          ← 混合读写建模\n--rwmixread=70       ← 读写比固定\n--bs=4k              ← 块大小固定\n--iodepth=32         ← 并发模型固定\n--runtime=300        ← 覆盖多个 GC 周期';
+  for(const ch of c){cmd.textContent+=ch;await sleep(22);}await sleep(200);
+  out.innerHTML='<span class="ok">参数固定并写入 Git，结果才可复现</span>';
+}
+
+async function sc6(){
+  const s=stage('#sc6');const cmd=document.getElementById('s6-cmd'),out=document.getElementById('s6-out');cmd.textContent='';out.innerHTML='';
+  await s.say('加入数据完整性校验：写入后读回，用 crc32c 比对。');
+  await s.moveTo(cmd,400);
+  const c='--verify=crc32c    ← 硬件加速校验\n--do_verify=1      ← 执行校验阶段\n--verify_fatal=1   ← 首次失败即终止\n\n✔ 5GB 数据写入并校验完成，无静默损坏';
+  for(const ch of c){cmd.textContent+=ch;await sleep(28);}await sleep(200);
+  out.innerHTML='<span class="ok">数据完整性通过：读回内容与写入一致</span>';
+}
+
+async function sc7(){
+  const s=stage('#sc7');const cmd=document.getElementById('s7-cmd'),out=document.getElementById('s7-out');cmd.textContent='';out.innerHTML='';
+  await s.say('工程化场景看尾延迟，不只看平均值。');
+  await s.moveTo(cmd,400);
+  const c='clat avg=120us  p50=95us\np99=480us   p99.9=1200us\np99.99=8500us  ← 长尾可能拖垮业务';
+  for(const ch of c){cmd.textContent+=ch;await sleep(35);}await sleep(200);
+  out.innerHTML='<span class="warn">平均值漂亮，但 p99.99 跳变 → 稳态可能未真正稳定</span>';
+  await s.say('QoS 指标必须在稳态窗口内测量，否则百分位没有工程化意义。');
+}
+
+async function sc8(){
+  const s=stage('#sc8');const pvc=document.getElementById('s8-pvc'),pod=document.getElementById('s8-pod'),json=document.getElementById('s8-json');
+  const cmd=document.getElementById('s8-cmd'),out=document.getElementById('s8-out');
+  [pvc,pod,json].forEach(n=>n.classList.remove('active','done'));cmd.textContent='';out.innerHTML='';
+  await s.say('Kubernetes 场景：PVC 和 StorageClass 固定。');await s.moveTo(pvc,500);pvc.classList.add('active');await sleep(500);pvc.classList.remove('active');pvc.classList.add('done');
+  await s.say('Fio Job 挂载 PVC，参数版本化。');await s.moveTo(pod,500);pod.classList.add('active');await sleep(500);pod.classList.remove('active');pod.classList.add('done');
+  await s.say('输出 JSON，供后续门禁解析。');await s.moveTo(json,500);json.classList.add('active');await sleep(500);
+  await s.moveTo(cmd,400);const c='$ kubectl apply -f benchmark-job.yaml\njob.batch/fio-ssd-benchmark created\n\n$ kubectl logs job/fio-ssd-benchmark > result.json';
+  for(const ch of c){cmd.textContent+=ch;await sleep(22);}await sleep(200);out.innerHTML='<span class="ok">Job 完成，JSON 已收集</span>';
+  json.classList.remove('active');json.classList.add('done');
+}
+
+async function sc9(){
+  const s=stage('#sc9');const cmd=document.getElementById('s9-cmd'),out=document.getElementById('s9-out');cmd.textContent='';out.innerHTML='';
+  await s.say('从 JSON 提取 IOPS 和 p99，这是门禁的输入。');
+  await s.moveTo(cmd,400);
+  const c='$ jq \'.jobs[0].write.iops\' result.json\n378921\n\n$ jq \'.jobs[0].write.clat_ns.percentile["99.000000"] / 1000\' result.json\n476.2';
+  for(const ch of c){cmd.textContent+=ch;await sleep(28);}await sleep(200);
+  out.innerHTML='<span class="ok">可解析 → 可比较 → 可门禁</span>';
+}
+
+async function sc10(){
+  const s=stage('#sc10');const cmd=document.getElementById('s10-cmd'),out=document.getElementById('s10-out');cmd.textContent='';out.innerHTML='';
+  await s.say('CI 流水线执行门禁脚本，退出码决定构建结果。');
+  await s.moveTo(cmd,400);
+  const c='$ python gate.py\nFAIL: p99 1200us > 800us\n\n$ echo $?\n1';
+  for(const ch of c){cmd.textContent+=ch;await sleep(35);}await sleep(200);
+  out.innerHTML='<span class="fail" style="color:var(--red)">构建阻断：尾延迟退化，禁止合并</span>';
+  await s.say('门禁不是通知，是阻断。性能标准与代码一样，受版本控制。');
+}
+
+const scenes={sc1,sc2,sc3,sc4,sc5,sc6,sc7,sc8,sc9,sc10};const running={};
+function run(id){if(running[id])return;running[id]=true;scenes[id]().catch(e=>console.error(e)).finally(()=>{running[id]=false;});}
+document.querySelectorAll('.replay').forEach(b=>b.addEventListener('click',()=>run(b.dataset.sc)));
+if('IntersectionObserver' in window){const played=new Set();const io=new IntersectionObserver(es=>{es.forEach(e=>{if(e.isIntersecting&&!played.has(e.target.id)){played.add(e.target.id);setTimeout(()=>run(e.target.id),350);}});},{threshold:0.35});Object.keys(scenes).forEach(id=>{const el=document.getElementById(id);if(el)io.observe(el);});}
+const reveals=document.querySelectorAll('.reveal');if('IntersectionObserver' in window){const rio=new IntersectionObserver(es=>{es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('vis');rio.unobserve(e.target);}});},{threshold:0.08});reveals.forEach(el=>rio.observe(el));}else reveals.forEach(el=>el.classList.add('vis'));
+const progress=document.getElementById('progress');window.addEventListener('scroll',()=>{const h=document.documentElement.scrollHeight-window.innerHeight;const p=h>0?(window.scrollY/h)*100:0;progress.style.width=p+'%';},{passive:true});
+})();
+</script>
+</body>
+</html>
